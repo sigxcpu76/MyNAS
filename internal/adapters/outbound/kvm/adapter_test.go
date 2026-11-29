@@ -113,16 +113,18 @@ func TestBuildDomainXML_BasicAndDisks(t *testing.T) {
 	if !strings.Contains(xmlStr, "machine='q35'") {
 		t.Errorf("expected machine type q35 in XML")
 	}
-	if !strings.Contains(xmlStr, "<boot dev='hd'/>") {
-		t.Errorf("expected hd boot dev in XML")
+	var parsed domainXML
+	if err := xml.Unmarshal([]byte(xmlStr), &parsed); err != nil {
+		t.Fatalf("failed to parse generated domain XML: %v", err)
 	}
-	if !strings.Contains(xmlStr, "<boot dev='cdrom'/>") {
-		t.Errorf("expected cdrom boot dev in XML")
+	if got := extractBootOrderFromDomainXML(parsed); got != "hd,cdrom" {
+		t.Errorf("expected boot order hd,cdrom via per-device boot elements, got %q", got)
 	}
-	hdIdx := strings.Index(xmlStr, "<boot dev='hd'/>")
-	cdIdx := strings.Index(xmlStr, "<boot dev='cdrom'/>")
-	if hdIdx == -1 || cdIdx == -1 || hdIdx >= cdIdx {
-		t.Errorf("expected hd boot device before cdrom in XML: hdIdx=%d, cdIdx=%d", hdIdx, cdIdx)
+	if !strings.Contains(xmlStr, "<boot order='1'/>") {
+		t.Errorf("expected per-device boot order 1 in XML")
+	}
+	if !strings.Contains(xmlStr, "<target dev='sdb' bus='sata'/>") {
+		t.Errorf("expected SATA CD-ROM on controller 0 (sdb) in XML, got:\n%s", xmlStr)
 	}
 	if !strings.Contains(xmlStr, "bus='scsi'") {
 		t.Errorf("expected scsi bus for disk in XML")
@@ -214,18 +216,73 @@ func TestBuildDomainXML_BootOrder(t *testing.T) {
 		ID:        "vm-bootorder",
 		MemoryMiB: 1024,
 		VCPUs:     1,
+		BiosType:  "ovmf",
 		BootOrder: "cdrom,hd,network",
+		Disks: []domain.VirtualMachineDisk{
+			{ID: "sda", Bus: "scsi", DiskPath: "/mnt/tank/vms/vm-bootorder.raw"},
+		},
+		Cdroms: []domain.VirtualMachineCdrom{
+			{Bus: "sata", IsoPath: "/mnt/tank/isos/debian.iso"},
+		},
+		NetworkIfaces: []domain.VirtualMachineNetworkInterface{
+			{ID: "net0", Model: "virtio", Bridge: "br0"},
+		},
 	}
 	xmlStr := buildDomainXML(vm)
-	cdIdx := strings.Index(xmlStr, "<boot dev='cdrom'/>")
-	hdIdx := strings.Index(xmlStr, "<boot dev='hd'/>")
-	netIdx := strings.Index(xmlStr, "<boot dev='network'/>")
 
-	if cdIdx == -1 || hdIdx == -1 || netIdx == -1 {
-		t.Fatalf("expected all boot devices in XML, got: %s", xmlStr)
+	// Per-device boot order must be used (required by OVMF/UEFI and supported by SeaBIOS)
+	// and must not be mixed with <os><boot dev='...'/></os>.
+	if strings.Contains(xmlStr, "<boot dev=") {
+		t.Fatalf("expected per-device boot order without legacy <os><boot dev=.../>, got:\n%s", xmlStr)
 	}
-	if cdIdx >= hdIdx || hdIdx >= netIdx {
-		t.Errorf("expected order cdrom -> hd -> network, got indices: cdrom=%d, hd=%d, net=%d", cdIdx, hdIdx, netIdx)
+
+	var doc domainXML
+	if err := xml.Unmarshal([]byte(xmlStr), &doc); err != nil {
+		t.Fatalf("failed to parse generated domain XML: %v", err)
+	}
+	if len(doc.Devices.Disks) != 2 {
+		t.Fatalf("expected 2 disks (1 hd + 1 cdrom), got %d", len(doc.Devices.Disks))
+	}
+	if doc.Devices.Disks[0].Device != "disk" || doc.Devices.Disks[0].Boot.Order != 2 {
+		t.Errorf("expected hard disk boot order 2, got device=%q order=%d", doc.Devices.Disks[0].Device, doc.Devices.Disks[0].Boot.Order)
+	}
+	if doc.Devices.Disks[1].Device != "cdrom" || doc.Devices.Disks[1].Boot.Order != 1 {
+		t.Errorf("expected cdrom boot order 1, got device=%q order=%d", doc.Devices.Disks[1].Device, doc.Devices.Disks[1].Boot.Order)
+	}
+	if len(doc.Devices.Interfaces) != 1 || doc.Devices.Interfaces[0].Boot.Order != 3 {
+		t.Errorf("expected interface boot order 3, got %+v", doc.Devices.Interfaces)
+	}
+	if got := extractBootOrderFromDomainXML(doc); got != "cdrom,hd,network" {
+		t.Errorf("extractBootOrderFromDomainXML() = %q, expected %q", got, "cdrom,hd,network")
+	}
+}
+
+func TestBuildDomainXML_SataCdromController0(t *testing.T) {
+	vm := domain.VirtualMachine{
+		ID:          "vm-sata-cdrom",
+		MemoryMiB:   2048,
+		VCPUs:       2,
+		MachineType: "q35",
+		BiosType:    "ovmf",
+		BootOrder:   "cdrom,hd",
+		Disks: []domain.VirtualMachineDisk{
+			{ID: "sda", Bus: "scsi", DiskPath: "/mnt/tank/vms/vm-sata-cdrom.raw"},
+		},
+		Cdroms: []domain.VirtualMachineCdrom{
+			{Bus: "sata", IsoPath: "/mnt/tank/isos/win11.iso"},
+			{Bus: "sata", IsoPath: "/mnt/tank/isos/virtio-win.iso"},
+		},
+	}
+	xmlStr := buildDomainXML(vm)
+
+	if strings.Contains(xmlStr, "dev='sdz'") || strings.Contains(xmlStr, "dev='sdy'") {
+		t.Fatalf("SATA CD-ROMs must not default to sdz/sdy (spawns 5 AHCI controllers), got:\n%s", xmlStr)
+	}
+	if !strings.Contains(xmlStr, "<target dev='sdb' bus='sata'/>") {
+		t.Errorf("expected first SATA CD-ROM on controller 0 (sdb), got:\n%s", xmlStr)
+	}
+	if !strings.Contains(xmlStr, "<target dev='sdc' bus='sata'/>") {
+		t.Errorf("expected second SATA CD-ROM on controller 0 (sdc), got:\n%s", xmlStr)
 	}
 }
 

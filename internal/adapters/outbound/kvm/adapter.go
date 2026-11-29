@@ -14,6 +14,7 @@ import (
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -346,6 +347,9 @@ type domainXML struct {
 				Dev string `xml:"dev,attr"`
 				Bus string `xml:"bus,attr"`
 			} `xml:"target"`
+			Boot struct {
+				Order int `xml:"order,attr"`
+			} `xml:"boot"`
 		} `xml:"disk"`
 		Interfaces []struct {
 			Type   string `xml:"type,attr"`
@@ -365,6 +369,9 @@ type domainXML struct {
 					ID int32 `xml:"id,attr"`
 				} `xml:"tag"`
 			} `xml:"vlan"`
+			Boot struct {
+				Order int `xml:"order,attr"`
+			} `xml:"boot"`
 		} `xml:"interface"`
 		Graphics []struct {
 			Type string `xml:"type,attr"`
@@ -625,14 +632,8 @@ func (a *Adapter) getDomainFromVirsh(ctx context.Context, name string) (*domain.
 		vm.BiosType = "seabios"
 	}
 
-	var parsedBootDevs []string
-	for _, b := range doc.OS.Boot {
-		if b.Dev != "" {
-			parsedBootDevs = append(parsedBootDevs, b.Dev)
-		}
-	}
-	if len(parsedBootDevs) > 0 {
-		vm.BootOrder = strings.Join(parsedBootDevs, ",")
+	if bootOrder := extractBootOrderFromDomainXML(doc); bootOrder != "" {
+		vm.BootOrder = bootOrder
 	}
 
 	for _, d := range doc.Devices.Disks {
@@ -1732,12 +1733,33 @@ func defaultCdromTarget(index int, bus string) string {
 		}
 		return fmt.Sprintf("hd%c", 'c'+byte(index))
 	}
-	// sata or scsi: allocate backwards from 'z' ('sdz', 'sdy', 'sdx', 'sdw', ...)
-	ch := 'z' - byte(index)
-	if ch < 'a' {
+	// sata or scsi: allocate sequentially on controller 0 ('sdb', 'sdc', 'sdd', ...)
+	// starting at 'b' to avoid colliding with a primary 'sda' disk while staying on controller 0 (units 0..5).
+	ch := 'b' + byte(index)
+	if ch > 'z' {
 		ch = 'z'
 	}
 	return fmt.Sprintf("sd%c", ch)
+}
+
+func nextAvailableCdromTarget(bus string, used map[string]bool) string {
+	if bus == "ide" {
+		for _, candidate := range []string{"hdc", "hdd", "hdb", "hda"} {
+			if !used[candidate] {
+				used[candidate] = true
+				return candidate
+			}
+		}
+		return "hdc"
+	}
+	for ch := byte('a'); ch <= 'z'; ch++ {
+		candidate := fmt.Sprintf("sd%c", ch)
+		if !used[candidate] {
+			used[candidate] = true
+			return candidate
+		}
+	}
+	return "sdz"
 }
 
 func (a *Adapter) updateDomainCdrom(ctx context.Context, id, dev, isoPath string) {
@@ -1777,7 +1799,15 @@ func (a *Adapter) AttachMedia(ctx context.Context, id, deviceTarget, isoPath str
 			dev = actual
 		}
 		if dev == "" {
-			dev = "sdz"
+			dev = defaultCdromTarget(0, "sata")
+		}
+		// Avoid unnecessary live tray open/close if the exact ISO is already mounted on this drive.
+		if curVM, err := a.getDomainFromVirsh(ctx, id); err == nil && curVM != nil {
+			for _, cd := range curVM.Cdroms {
+				if (cd.ID == dev || (deviceTarget == "" && cd.ID == actual)) && cd.IsoPath == isoPath {
+					return curVM, nil
+				}
+			}
 		}
 		out, err := exec.CommandContext(ctx, "virsh", "change-media", id, dev, isoPath, "--insert").CombinedOutput()
 		if err != nil {
@@ -1853,7 +1883,7 @@ func (a *Adapter) EjectMedia(ctx context.Context, id, deviceTarget string) (*dom
 			dev = actual
 		}
 		if dev == "" {
-			dev = "sdz"
+			dev = defaultCdromTarget(0, "sata")
 		}
 		out, err := exec.CommandContext(ctx, "virsh", "change-media", id, dev, "--eject").CombinedOutput()
 		if err != nil && actual != "" && actual != dev && deviceTarget == "" {
@@ -2380,6 +2410,49 @@ func xmlEscape(s string) string {
 	return xmlEscapeReplacer.Replace(s)
 }
 
+func extractBootOrderFromDomainXML(doc domainXML) string {
+	type bootEntry struct {
+		order int
+		dev   string
+	}
+	var deviceBoots []bootEntry
+	for _, d := range doc.Devices.Disks {
+		if d.Boot.Order > 0 {
+			devType := "hd"
+			if d.Device == "cdrom" {
+				devType = "cdrom"
+			}
+			deviceBoots = append(deviceBoots, bootEntry{order: d.Boot.Order, dev: devType})
+		}
+	}
+	for _, iface := range doc.Devices.Interfaces {
+		if iface.Boot.Order > 0 {
+			deviceBoots = append(deviceBoots, bootEntry{order: iface.Boot.Order, dev: "network"})
+		}
+	}
+	if len(deviceBoots) > 0 {
+		sort.Slice(deviceBoots, func(i, j int) bool {
+			return deviceBoots[i].order < deviceBoots[j].order
+		})
+		seen := make(map[string]bool)
+		var parsedBootDevs []string
+		for _, b := range deviceBoots {
+			if !seen[b.dev] {
+				seen[b.dev] = true
+				parsedBootDevs = append(parsedBootDevs, b.dev)
+			}
+		}
+		return strings.Join(parsedBootDevs, ",")
+	}
+	var parsedBootDevs []string
+	for _, b := range doc.OS.Boot {
+		if b.Dev != "" {
+			parsedBootDevs = append(parsedBootDevs, b.Dev)
+		}
+	}
+	return strings.Join(parsedBootDevs, ",")
+}
+
 func buildDomainXML(vm domain.VirtualMachine) string {
 	var sb strings.Builder
 
@@ -2440,6 +2513,97 @@ func buildDomainXML(vm domain.VirtualMachine) string {
 	sb.WriteString(`  </cpu>
 `)
 
+	type resolvedDisk struct {
+		disk       domain.VirtualMachineDisk
+		bus        string
+		targetDev  string
+		bootOrder  int
+	}
+	type resolvedCdrom struct {
+		isoPath   string
+		bus       string
+		targetDev string
+		bootOrder int
+	}
+
+	usedTargets := make(map[string]bool)
+	var validDisks []resolvedDisk
+	diskLetter := 'a'
+	for _, d := range vm.Disks {
+		if d.DiskPath == "" {
+			continue
+		}
+		bus := d.Bus
+		if bus == "" {
+			bus = "scsi"
+		}
+		targetPrefix := "vd"
+		if bus == "scsi" || bus == "sata" {
+			targetPrefix = "sd"
+		} else if bus == "ide" {
+			targetPrefix = "hd"
+		}
+		targetDev := fmt.Sprintf("%s%c", targetPrefix, diskLetter)
+		usedTargets[targetDev] = true
+		validDisks = append(validDisks, resolvedDisk{
+			disk:      d,
+			bus:       bus,
+			targetDev: targetDev,
+		})
+		diskLetter++
+	}
+
+	var resolvedCdroms []resolvedCdrom
+	if len(vm.Cdroms) > 0 {
+		for _, cd := range vm.Cdroms {
+			bus := cd.Bus
+			if bus == "" {
+				bus = "sata"
+			}
+			targetDev := cd.ID
+			if targetDev == "" || strings.HasPrefix(targetDev, "cdrom") || usedTargets[targetDev] {
+				targetDev = nextAvailableCdromTarget(bus, usedTargets)
+			} else {
+				usedTargets[targetDev] = true
+			}
+			resolvedCdroms = append(resolvedCdroms, resolvedCdrom{
+				isoPath:   cd.IsoPath,
+				bus:       bus,
+				targetDev: targetDev,
+			})
+		}
+	} else {
+		resolvedCdroms = append(resolvedCdroms, resolvedCdrom{
+			isoPath:   vm.CdromIsoImage,
+			bus:       "sata",
+			targetDev: nextAvailableCdromTarget("sata", usedTargets),
+		})
+	}
+
+	bootDevs := parseBootOrder(vm.BootOrder, vm.CdromIsoImage != "" || len(vm.Cdroms) > 0)
+	nicBootOrder := make([]int, len(vm.NetworkIfaces))
+	nextBootOrder := 1
+	for _, dev := range bootDevs {
+		switch dev {
+		case "hd":
+			for i := range validDisks {
+				validDisks[i].bootOrder = nextBootOrder
+				nextBootOrder++
+			}
+		case "cdrom":
+			for i := range resolvedCdroms {
+				resolvedCdroms[i].bootOrder = nextBootOrder
+				nextBootOrder++
+			}
+		case "network":
+			for i := range nicBootOrder {
+				nicBootOrder[i] = nextBootOrder
+				nextBootOrder++
+			}
+		}
+	}
+	usePerDeviceBoot := nextBootOrder > 1
+
 	mach := normalizeMachineTypeForLibvirt(vm.MachineType)
 	sb.WriteString("  <os")
 	if vm.BiosType == "ovmf" {
@@ -2448,9 +2612,10 @@ func buildDomainXML(vm domain.VirtualMachine) string {
 	sb.WriteString(">\n")
 	sb.WriteString(fmt.Sprintf(`    <type arch='x86_64' machine='%s'>hvm</type>
 `, xmlEscape(mach)))
-	bootDevs := parseBootOrder(vm.BootOrder, vm.CdromIsoImage != "" || len(vm.Cdroms) > 0)
-	for _, dev := range bootDevs {
-		sb.WriteString(fmt.Sprintf("    <boot dev='%s'/>\n", xmlEscape(dev)))
+	if !usePerDeviceBoot {
+		for _, dev := range bootDevs {
+			sb.WriteString(fmt.Sprintf("    <boot dev='%s'/>\n", xmlEscape(dev)))
+		}
 	}
 	sb.WriteString(`  </os>
   <features>
@@ -2466,11 +2631,8 @@ func buildDomainXML(vm domain.VirtualMachine) string {
 	sb.WriteString(`    <controller type='scsi' model='virtio-scsi'/>
 `)
 
-	diskLetter := 'a'
-	for _, d := range vm.Disks {
-		if d.DiskPath == "" {
-			continue
-		}
+	for _, rd := range validDisks {
+		d := rd.disk
 		diskKind := "file"
 		sourceAttr := "file"
 		driverType := "raw"
@@ -2491,71 +2653,38 @@ func buildDomainXML(vm domain.VirtualMachine) string {
 		if !d.Discard {
 			discardMode = "ignore"
 		}
-		bus := d.Bus
-		if bus == "" {
-			bus = "scsi"
-		}
-		targetPrefix := "vd"
-		if bus == "scsi" || bus == "sata" {
-			targetPrefix = "sd"
-		} else if bus == "ide" {
-			targetPrefix = "hd"
-		}
 
 		sb.WriteString(fmt.Sprintf(`    <disk type='%s' device='disk'>
       <driver name='qemu' type='%s' cache='%s' discard='%s'/>
       <source %s='%s'/>
-      <target dev='%s%c' bus='%s'/>
-    </disk>
-`, diskKind, driverType, xmlEscape(cacheMode), discardMode, sourceAttr, xmlEscape(d.DiskPath), targetPrefix, diskLetter, xmlEscape(bus)))
-		diskLetter++
-	}
-
-	if len(vm.Cdroms) > 0 {
-		for i, cd := range vm.Cdroms {
-			targetDev := cd.ID
-			bus := cd.Bus
-			if bus == "" {
-				bus = "sata"
-			}
-			if targetDev == "" || strings.HasPrefix(targetDev, "cdrom") {
-				targetDev = defaultCdromTarget(i, bus)
-			}
-			if cd.IsoPath != "" {
-				sb.WriteString(fmt.Sprintf(`    <disk type='file' device='cdrom'>
-      <driver name='qemu' type='raw'/>
-      <source file='%s'/>
       <target dev='%s' bus='%s'/>
-      <readonly/>
-    </disk>
-`, xmlEscape(cd.IsoPath), xmlEscape(targetDev), xmlEscape(bus)))
-			} else {
-				sb.WriteString(fmt.Sprintf(`    <disk type='file' device='cdrom'>
-      <driver name='qemu' type='raw'/>
-      <target dev='%s' bus='%s'/>
-      <readonly/>
-    </disk>
-`, xmlEscape(targetDev), xmlEscape(bus)))
-			}
+`, diskKind, driverType, xmlEscape(cacheMode), discardMode, sourceAttr, xmlEscape(d.DiskPath), xmlEscape(rd.targetDev), xmlEscape(rd.bus)))
+		if rd.bootOrder > 0 {
+			sb.WriteString(fmt.Sprintf("      <boot order='%d'/>\n", rd.bootOrder))
 		}
-	} else if vm.CdromIsoImage != "" {
-		sb.WriteString(fmt.Sprintf(`    <disk type='file' device='cdrom'>
-      <driver name='qemu' type='raw'/>
-      <source file='%s'/>
-      <target dev='sdz' bus='sata'/>
-      <readonly/>
-    </disk>
-`, xmlEscape(vm.CdromIsoImage)))
-	} else {
-		sb.WriteString(`    <disk type='file' device='cdrom'>
-      <driver name='qemu' type='raw'/>
-      <target dev='sdz' bus='sata'/>
-      <readonly/>
-    </disk>
+		sb.WriteString(`    </disk>
 `)
 	}
 
-	for _, iface := range vm.NetworkIfaces {
+	for _, cd := range resolvedCdroms {
+		sb.WriteString(`    <disk type='file' device='cdrom'>
+      <driver name='qemu' type='raw'/>
+`)
+		if cd.isoPath != "" {
+			sb.WriteString(fmt.Sprintf(`      <source file='%s'/>
+`, xmlEscape(cd.isoPath)))
+		}
+		sb.WriteString(fmt.Sprintf(`      <target dev='%s' bus='%s'/>
+      <readonly/>
+`, xmlEscape(cd.targetDev), xmlEscape(cd.bus)))
+		if cd.bootOrder > 0 {
+			sb.WriteString(fmt.Sprintf("      <boot order='%d'/>\n", cd.bootOrder))
+		}
+		sb.WriteString(`    </disk>
+`)
+	}
+
+	for i, iface := range vm.NetworkIfaces {
 		target := iface.Bridge
 		model := iface.Model
 		if model == "" {
@@ -2586,6 +2715,9 @@ func buildDomainXML(vm domain.VirtualMachine) string {
 		if iface.VlanTag > 0 && netType == "bridge" {
 			sb.WriteString(fmt.Sprintf(`      <vlan><tag id='%d'/></vlan>
 `, iface.VlanTag))
+		}
+		if nicBootOrder[i] > 0 {
+			sb.WriteString(fmt.Sprintf("      <boot order='%d'/>\n", nicBootOrder[i]))
 		}
 		sb.WriteString(`    </interface>
 `)

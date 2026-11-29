@@ -775,14 +775,14 @@ async function handleWizardSubmit() {
     const cdroms: VirtualMachineCdrom[] = [];
     if (wizardForm.bootIso) {
       cdroms.push({
-        id: 'sdz',
+        id: '',
         bus: 'sata',
         isoPath: wizardForm.bootIso,
       });
     }
     if (wizardForm.secondaryIso) {
       cdroms.push({
-        id: 'sdy',
+        id: '',
         bus: 'sata',
         isoPath: wizardForm.secondaryIso,
       });
@@ -823,21 +823,7 @@ async function handleWizardSubmit() {
     });
 
     notify('success', `Created VM ${created.vmName}`);
-    if (wizardForm.bootIso) {
-      try {
-        await services.kvm.attachMedia(created.name, wizardForm.bootIso, 'sdz');
-      } catch (mediaErr: any) {
-        console.warn('Failed to attach boot media:', mediaErr);
-      }
-    }
-    if (wizardForm.secondaryIso) {
-      try {
-        await services.kvm.attachMedia(created.name, wizardForm.secondaryIso, 'sdy');
-      } catch (mediaErr: any) {
-        console.warn('Failed to attach secondary boot media:', mediaErr);
-      }
-    }
-    if (wizardForm.startAfterCreate) {
+    if (wizardForm.startAfterCreate && created.state !== 'RUNNING') {
       try {
         await services.kvm.startVirtualMachine(created.name);
         notify('success', `Started VM ${created.vmName}`);
