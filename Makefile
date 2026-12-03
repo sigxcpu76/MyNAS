@@ -23,11 +23,11 @@ proto:
 	buf generate
 
 web:
-	cd web && npm run build
+	cd web && bun run build
 
 test:
 	go test -v -race ./cmd/... ./internal/...
-	cd web && npm test -- --run
+	cd web && bun run test -- --run
 
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo "v1.6.12-dev")
 COMMIT ?= $(shell git rev-parse --short HEAD 2>/dev/null || echo "HEAD")

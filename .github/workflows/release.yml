@@ -87,17 +87,15 @@ jobs:
           go-version: '1.24'
           cache: true
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
+          bun-version: latest
 
       - name: Install Frontend Dependencies & Build Bundle
         run: |
-          npm ci --prefix web
-          npm run build --prefix web
+          bun install --frozen-lockfile --cwd web
+          bun run --cwd web build
 
       - name: Compile Single Embedded Binary
         env:
@@ -172,17 +170,15 @@ jobs:
           go-version: '1.24'
           cache: true
 
-      - name: Set up Node.js
-        uses: actions/setup-node@v4
+      - name: Set up Bun
+        uses: oven-sh/setup-bun@v2
         with:
-          node-version: '22'
-          cache: 'npm'
-          cache-dependency-path: web/package-lock.json
+          bun-version: latest
 
       - name: Install Frontend Dependencies & Build Bundle
         run: |
-          npm ci --prefix web
-          npm run build --prefix web
+          bun install --frozen-lockfile --cwd web
+          bun run --cwd web build
 
       - name: Compile Standalone nasctl Binary
         env:

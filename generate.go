@@ -24,7 +24,7 @@ const (
 
 func main() {
 	skipBuf := flag.Bool("skip-buf", false, "Skip protobuf generation with buf")
-	skipWeb := flag.Bool("skip-web", false, "Skip Vue.js frontend build with npm")
+	skipWeb := flag.Bool("skip-web", false, "Skip Vue.js frontend build with bun")
 	skipGo := flag.Bool("skip-go", false, "Skip Go binary compilation")
 	outputBin := flag.String("output", "bin/nasctl", "Output path for the compiled Go binary")
 	verbose := flag.Bool("v", false, "Enable verbose output from underlying tools")
@@ -58,13 +58,13 @@ func main() {
 	}
 	currentStep++
 
-	// 2. NPM Build Operations
+	// 2. Frontend Build Operations
 	if !*skipWeb {
-		fmt.Printf("%s[%d/%d]%s %sRunning Frontend Build Operations (npm run build)...%s\n",
+		fmt.Printf("%s[%d/%d]%s %sRunning Frontend Build Operations (bun run build)...%s\n",
 			colorBold, currentStep, totalSteps, colorReset, colorCyan, colorReset)
 		t0 := time.Now()
-		if err := runNpmBuild(rootDir, *verbose); err != nil {
-			log.Fatalf("\n%s✖ NPM build operations failed:%s %v", colorRed, colorReset, err)
+		if err := runBunBuild(rootDir, *verbose); err != nil {
+			log.Fatalf("\n%s✖ Frontend build operations failed:%s %v", colorRed, colorReset, err)
 		}
 		fmt.Printf("%s✓ Frontend production build completed successfully%s (elapsed: %v)\n\n", colorGreen, colorReset, time.Since(t0).Round(time.Millisecond))
 	} else {
@@ -113,7 +113,7 @@ func setupEnvironment(rootDir string) {
 
 	homeDir := os.Getenv("HOME")
 	if homeDir != "" {
-		extraPaths = append(extraPaths, filepath.Join(homeDir, "go", "bin"))
+		extraPaths = append(extraPaths, filepath.Join(homeDir, "go", "bin"), filepath.Join(homeDir, ".bun", "bin"))
 	}
 	if gopath := os.Getenv("GOPATH"); gopath != "" {
 		extraPaths = append(extraPaths, filepath.Join(gopath, "bin"))
@@ -161,26 +161,31 @@ func runBufGenerate(rootDir string, verbose bool) error {
 	return cmd.Run()
 }
 
-func runNpmBuild(rootDir string, verbose bool) error {
+func runBunBuild(rootDir string, verbose bool) error {
 	webDir := filepath.Join(rootDir, "web")
 	if _, err := os.Stat(webDir); err != nil {
 		return fmt.Errorf("web directory not found at %s: %w", webDir, err)
 	}
 
+	bunBin, err := exec.LookPath("bun")
+	if err != nil {
+		return fmt.Errorf("bun binary not found in PATH: please install bun (https://bun.sh)")
+	}
+
 	// Verify or install node_modules
 	nodeModulesDir := filepath.Join(webDir, "node_modules")
 	if _, err := os.Stat(nodeModulesDir); os.IsNotExist(err) {
-		fmt.Printf("  %s→ node_modules not found, executing 'npm install'...%s\n", colorYellow, colorReset)
-		npmInstall := exec.Command("npm", "install")
-		npmInstall.Dir = webDir
-		npmInstall.Stdout = os.Stdout
-		npmInstall.Stderr = os.Stderr
-		if err := npmInstall.Run(); err != nil {
-			return fmt.Errorf("npm install failed: %w", err)
+		fmt.Printf("  %s→ node_modules not found, executing 'bun install'...%s\n", colorYellow, colorReset)
+		bunInstall := exec.Command(bunBin, "install")
+		bunInstall.Dir = webDir
+		bunInstall.Stdout = os.Stdout
+		bunInstall.Stderr = os.Stderr
+		if err := bunInstall.Run(); err != nil {
+			return fmt.Errorf("bun install failed: %w", err)
 		}
 	}
 
-	cmd := exec.Command("npm", "run", "build")
+	cmd := exec.Command(bunBin, "run", "build")
 	cmd.Dir = webDir
 	if verbose {
 		cmd.Stdout = os.Stdout
@@ -190,7 +195,7 @@ func runNpmBuild(rootDir string, verbose bool) error {
 		cmd.Stderr = os.Stderr
 	}
 	if err := cmd.Run(); err != nil {
-		return fmt.Errorf("npm run build failed: %w", err)
+		return fmt.Errorf("bun run build failed: %w", err)
 	}
 
 	// Verify build artifact

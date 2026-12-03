@@ -269,7 +269,7 @@ You can customize service options and port flags in `/etc/default/nasctl`.
 
 ### Building from Source
 
-NaN requires **Go 1.24+** and **Node.js 20+**:
+NaN requires **Go 1.24+** and **Bun 1.2+**:
 
 ```bash
 # Clone the repository
