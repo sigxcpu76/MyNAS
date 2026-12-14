@@ -233,6 +233,14 @@ export function mapSystemConfig(raw: any): SystemConfig {
     configFilePath: raw?.configFilePath ?? raw?.config_file_path ?? '',
     autoDiscover: Boolean(raw?.autoDiscover ?? raw?.auto_discover ?? true),
     discoveredPools: pools,
+    webdavPort:
+      raw?.webdavPort !== undefined || raw?.webdav_port !== undefined
+        ? Number(raw?.webdavPort ?? raw?.webdav_port)
+        : undefined,
+    httpsPort:
+      raw?.httpsPort !== undefined || raw?.https_port !== undefined
+        ? Number(raw?.httpsPort ?? raw?.https_port)
+        : undefined,
   };
 }
 
@@ -891,7 +899,6 @@ export function mapCifsShare(raw: any): CifsShare {
     forceCreateMode: raw?.forceCreateMode ?? raw?.force_create_mode ?? '',
     forceDirectoryMode: raw?.forceDirectoryMode ?? raw?.force_directory_mode ?? '',
     shadowCopy: Boolean(raw?.shadowCopy ?? raw?.shadow_copy ?? false),
-    timeMachine: Boolean(raw?.timeMachine ?? raw?.time_machine ?? false),
     recycleBin: Boolean(raw?.recycleBin ?? raw?.recycle_bin ?? false),
   };
 }
@@ -2119,7 +2126,6 @@ export class HttpShareAdapter implements SharePort {
       forceCreateMode: share.forceCreateMode,
       forceDirectoryMode: share.forceDirectoryMode,
       shadowCopy: share.shadowCopy,
-      timeMachine: share.timeMachine,
       recycleBin: share.recycleBin,
       enabled: share.enabled,
     };
@@ -2154,7 +2160,6 @@ export class HttpShareAdapter implements SharePort {
       forceCreateMode: share.forceCreateMode,
       forceDirectoryMode: share.forceDirectoryMode,
       shadowCopy: share.shadowCopy,
-      timeMachine: share.timeMachine,
       recycleBin: share.recycleBin,
       enabled: share.enabled,
     };

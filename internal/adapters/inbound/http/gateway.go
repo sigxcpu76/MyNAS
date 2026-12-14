@@ -174,15 +174,15 @@ func NewGateway(
 		Handler:   g.handleLxcTerminalWebSocket,
 	})))
 
-	// 7. Host Interactive Terminal WebSocket (/ws/host/terminal?access_token=...)
-	mux.Handle("/ws/host/terminal", g.requireStreamAuth(websocket.Server{
+	// 7. Host Interactive Terminal WebSocket (/ws/host/terminal?access_token=... - admin only)
+	mux.Handle("/ws/host/terminal", g.requireStreamAuth(g.requireAdmin(websocket.Server{
 		Handshake: sameOriginHandshake,
 		Handler:   g.handleHostTerminalWebSocket,
-	}))
-	mux.Handle("/ws/host/terminal/", g.requireStreamAuth(websocket.Server{
+	})))
+	mux.Handle("/ws/host/terminal/", g.requireStreamAuth(g.requireAdmin(websocket.Server{
 		Handshake: sameOriginHandshake,
 		Handler:   g.handleHostTerminalWebSocket,
-	}))
+	})))
 
 	// 8. Embedded WebDAV File Sharing Server (/dav/{share_name}/...), protected by HTTP Basic Auth
 	if webdavHandler != nil {

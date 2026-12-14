@@ -54,11 +54,20 @@ const visibleCifsShares = computed(() => {
     return nasState.cifsShares;
   }
   return nasState.cifsShares.filter((s) => {
-    // Hidden shares with specific users should not be listed outside that user
+    // Hidden shares with specific users or groups should not be listed outside authorized callers
     if (!s.browseable) {
-      const hasSpecificUsers = (s.validUsers && s.validUsers.length > 0) || (s.validGroups && s.validGroups.length > 0);
+      const validUsers = s.validUsers || [];
+      const validGroups = (s.validGroups || []).map((g) => g.replace(/^@/, ''));
+      const hasSpecificUsers = validUsers.length > 0 || validGroups.length > 0;
       if (hasSpecificUsers) {
-        return (s.validUsers || []).includes(user.username);
+        if (validUsers.includes(user.username)) {
+          return true;
+        }
+        const userGroups = new Set<string>([
+          ...(user.primaryGroup ? [user.primaryGroup] : []),
+          ...(user.supplementaryGroups || []),
+        ]);
+        return validGroups.some((g) => userGroups.has(g));
       }
     }
     return true;
@@ -72,7 +81,7 @@ const cifsSort = useTableSort(
     path: (s: CifsShare) => s.path + ' ' + (s.comment || ''),
     acl: (s: CifsShare) => (s.validUsers || []).join(', '),
     mode: (s: CifsShare) => (s.readOnly ? 'ro' : 'rw'),
-    features: (s: CifsShare) => [s.shadowCopy ? 'shadow' : '', s.timeMachine ? 'tm' : '', s.recycleBin ? 'recycle' : '', s.createMask || '', s.directoryMask || ''].join(' '),
+    features: (s: CifsShare) => [s.shadowCopy ? 'shadow' : '', s.recycleBin ? 'recycle' : '', s.createMask || '', s.directoryMask || ''].join(' '),
   }
 );
 
@@ -159,7 +168,6 @@ const cifsForm = reactive({
   forceCreateMode: '',
   forceDirectoryMode: '',
   shadowCopy: true,
-  timeMachine: false,
   recycleBin: true,
   enabled: true,
 });
@@ -190,7 +198,6 @@ const editCifsForm = reactive({
   forceCreateMode: '',
   forceDirectoryMode: '',
   shadowCopy: false,
-  timeMachine: false,
   recycleBin: false,
   enabled: true,
 });
@@ -242,10 +249,26 @@ const isHttpsOrigin = computed(
   () => typeof window !== 'undefined' && window.location.protocol === 'https:'
 );
 
-function getWebdavPort8081Url(share: WebdavShare): string {
+const configuredWebdavPort = computed(() => {
+  const p = nasState.systemConfig?.webdavPort;
+  return typeof p === 'number' ? p : 8081;
+});
+
+const configuredHttpsPort = computed(() => {
+  const p = nasState.systemConfig?.httpsPort;
+  return typeof p === 'number' && p > 0 ? p : 8443;
+});
+
+function getWebdavDedicatedUrl(share: WebdavShare): string {
   const host = currentHostname.value;
   const shortName = getWebdavShortName(share);
-  return `http://${host}:8081/dav/${shortName}/`;
+  if (configuredWebdavPort.value <= 0) {
+    if (typeof window !== 'undefined' && window.location.origin) {
+      return `${window.location.origin}/dav/${shortName}/`;
+    }
+    return `http://${host}:8080/dav/${shortName}/`;
+  }
+  return `http://${host}:${configuredWebdavPort.value}/dav/${shortName}/`;
 }
 
 function getWebdavHttpsGatewayUrl(share: WebdavShare): string {
@@ -253,14 +276,14 @@ function getWebdavHttpsGatewayUrl(share: WebdavShare): string {
   if (typeof window !== 'undefined' && window.location.origin && window.location.protocol === 'https:') {
     return `${window.location.origin}/dav/${shortName}/`;
   }
-  return `https://${currentHostname.value}:8443/dav/${shortName}/`;
+  return `https://${currentHostname.value}:${configuredHttpsPort.value}/dav/${shortName}/`;
 }
 
 function getWebdavMountUrl(share: WebdavShare): string {
-  if (isHttpsOrigin.value) {
+  if (isHttpsOrigin.value || configuredWebdavPort.value <= 0) {
     return getWebdavHttpsGatewayUrl(share);
   }
-  return getWebdavPort8081Url(share);
+  return getWebdavDedicatedUrl(share);
 }
 
 function findUsersMissingSmb(texts: string[]): string[] {
@@ -324,13 +347,17 @@ const editWebdavForm = reactive({
 
 async function refreshShares() {
   try {
-    const [cifs, webdav, globalCfg] = await Promise.all([
-      services.shares.listCifsShares(),
-      services.shares.listWebdavShares(),
+    const [cifsRes, webdavRes, globalCfg] = await Promise.all([
+      services.shares.listCifsShares().catch(() => null),
+      services.shares.listWebdavShares().catch(() => null),
       services.shares.getCifsGlobalConfig().catch(() => null),
     ]);
-    nasState.cifsShares = cifs;
-    nasState.webdavShares = webdav;
+    if (cifsRes !== null) {
+      nasState.cifsShares = cifsRes;
+    }
+    if (webdavRes !== null) {
+      nasState.webdavShares = webdavRes;
+    }
     if (globalCfg) {
       nasState.cifsGlobalConfig = globalCfg;
       Object.assign(globalForm, globalCfg);
@@ -424,7 +451,6 @@ async function handleCreateCifs() {
       forceCreateMode: cifsForm.forceCreateMode.trim() || undefined,
       forceDirectoryMode: cifsForm.forceDirectoryMode.trim() || undefined,
       shadowCopy: cifsForm.shadowCopy,
-      timeMachine: cifsForm.timeMachine,
       recycleBin: cifsForm.recycleBin,
       enabled: cifsForm.enabled,
     });
@@ -459,7 +485,6 @@ function startEditCifs(share: CifsShare) {
   editCifsForm.forceDirectoryMode =
     share.forceDirectoryMode && share.forceDirectoryMode !== '0000' ? share.forceDirectoryMode : '';
   editCifsForm.shadowCopy = share.shadowCopy;
-  editCifsForm.timeMachine = share.timeMachine;
   editCifsForm.recycleBin = share.recycleBin;
   editCifsForm.enabled = share.enabled;
 }
@@ -505,7 +530,6 @@ async function handleSaveCifsEdit() {
         forceCreateMode: editCifsForm.forceCreateMode.trim() || undefined,
         forceDirectoryMode: editCifsForm.forceDirectoryMode.trim() || undefined,
         shadowCopy: editCifsForm.shadowCopy,
-        timeMachine: editCifsForm.timeMachine,
         recycleBin: editCifsForm.recycleBin,
         enabled: editCifsForm.enabled,
       },
@@ -528,7 +552,6 @@ async function handleSaveCifsEdit() {
         'force_create_mode',
         'force_directory_mode',
         'shadow_copy',
-        'time_machine',
         'recycle_bin',
         'enabled',
       ]
@@ -857,9 +880,6 @@ async function handleDeleteWebdav(share: WebdavShare) {
             <label style="display: flex; align-items: center; gap: 5px" title="Exposes ZFS snapshots as Windows Previous Versions (vfs_shadow_copy2)">
               <input v-model="cifsForm.shadowCopy" type="checkbox" /> ZFS Snapshots (Shadow Copy)
             </label>
-            <label style="display: flex; align-items: center; gap: 5px" title="Apple Time Machine backup target (vfs_fruit)">
-              <input v-model="cifsForm.timeMachine" type="checkbox" /> macOS Time Machine
-            </label>
             <label style="display: flex; align-items: center; gap: 5px" title="Moves deleted files to .recycle instead of permanent deletion">
               <input v-model="cifsForm.recycleBin" type="checkbox" /> Recycle Bin
             </label>
@@ -1029,9 +1049,6 @@ async function handleDeleteWebdav(share: WebdavShare) {
               <input v-model="editCifsForm.shadowCopy" type="checkbox" /> ZFS Snapshots
             </label>
             <label style="display: flex; align-items: center; gap: 5px">
-              <input v-model="editCifsForm.timeMachine" type="checkbox" /> macOS Time Machine
-            </label>
-            <label style="display: flex; align-items: center; gap: 5px">
               <input v-model="editCifsForm.recycleBin" type="checkbox" /> Recycle Bin
             </label>
           </div>
@@ -1150,9 +1167,6 @@ async function handleDeleteWebdav(share: WebdavShare) {
                 <div style="display: flex; gap: 4px; flex-wrap: wrap; margin-bottom: 3px">
                   <span v-if="s.shadowCopy" class="badge badge-purple" title="ZFS Snapshots (Windows Previous Versions)">
                     Snapshots
-                  </span>
-                  <span v-if="s.timeMachine" class="badge badge-info" title="macOS Time Machine Target">
-                    Time Machine
                   </span>
                   <span v-if="s.recycleBin" class="badge badge-secondary" title="Recycle Bin Enabled">
                     Recycle
@@ -1596,12 +1610,12 @@ async function handleDeleteWebdav(share: WebdavShare) {
               </div>
             </div>
           </div>
-          <div style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
+          <div v-if="configuredWebdavPort > 0" style="border-top: 1px solid var(--border-subtle); padding-top: 8px">
             <div style="font-size: 11px; text-transform: uppercase; color: var(--text-secondary); font-weight: 600; margin-bottom: 2px">
-              Dedicated WebDAV Port 8081 Mount URL (HTTP LAN Only)
+              Dedicated WebDAV Port {{ configuredWebdavPort }} Mount URL (HTTP LAN Only)
             </div>
             <span class="mono" style="font-size: 12px; color: var(--text-secondary); word-break: break-all">
-              {{ getWebdavPort8081Url(connectingWebdav) }}
+              {{ getWebdavDedicatedUrl(connectingWebdav) }}
             </span>
           </div>
         </div>
@@ -1684,7 +1698,7 @@ async function handleDeleteWebdav(share: WebdavShare) {
             <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px">Method 2: GNOME Files / Nautilus</div>
             <ol style="padding-left: 20px; font-size: 12.5px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px">
               <li>Open Files (Nautilus) and click <strong>Other Locations</strong>.</li>
-              <li>In Connect to Server, enter: <code class="mono">dav://{{ currentHostname }}:8081/dav/{{ getWebdavShortName(connectingWebdav) }}/</code></li>
+              <li>In Connect to Server, enter: <code class="mono">{{ configuredWebdavPort > 0 ? `dav://${currentHostname}:${configuredWebdavPort}/dav/${getWebdavShortName(connectingWebdav)}/` : `davs://${currentHostname}:${configuredHttpsPort}/dav/${getWebdavShortName(connectingWebdav)}/` }}</code></li>
               <li>Click <strong>Connect</strong> and enter credentials.</li>
             </ol>
           </div>
@@ -1702,7 +1716,7 @@ async function handleDeleteWebdav(share: WebdavShare) {
             <div style="font-weight: 600; font-size: 13px; margin-bottom: 4px">Nextcloud External Storage</div>
             <div style="background: var(--bg-base); border: 1px solid var(--border-subtle); border-radius: 6px; padding: 10px; font-size: 12px; color: var(--text-secondary); display: flex; flex-direction: column; gap: 4px">
               <div><strong>Storage type:</strong> WebDAV</div>
-              <div><strong>Host:</strong> {{ currentHostname }} (Port: 8081)</div>
+              <div><strong>Host:</strong> {{ currentHostname }} (Port: {{ configuredWebdavPort > 0 ? configuredWebdavPort : configuredHttpsPort }})</div>
               <div><strong>URL / Remote subfolder:</strong> /dav/{{ getWebdavShortName(connectingWebdav) }}/</div>
               <div><strong>Authentication:</strong> Log-in credentials, save in session</div>
             </div>

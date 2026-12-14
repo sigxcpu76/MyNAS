@@ -58,7 +58,6 @@ describe('Storage Blast Radius Engine', () => {
         forceCreateMode: '0000',
         forceDirectoryMode: '0000',
         shadowCopy: true,
-        timeMachine: false,
         recycleBin: false,
         enabled: true,
       },

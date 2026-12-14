@@ -81,6 +81,8 @@ export interface SystemConfig {
   configFilePath: string;
   autoDiscover: boolean;
   discoveredPools: DiscoveredPool[];
+  webdavPort?: number;
+  httpsPort?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -831,7 +833,6 @@ export interface CifsShare {
   forceCreateMode: string;
   forceDirectoryMode: string;
   shadowCopy: boolean;
-  timeMachine: boolean;
   recycleBin: boolean;
 }
 

@@ -30,6 +30,8 @@ message SystemConfig {
   string config_file_path = 6;
   bool auto_discover = 7;
   repeated DiscoveredPool discovered_pools = 8;
+  int32 webdav_port = 9;
+  int32 https_port = 10;
 }
 
 message GetSystemConfigRequest {}

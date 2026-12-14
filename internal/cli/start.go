@@ -156,6 +156,7 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 	if opts.JWTSecret != "" {
 		cfg.Server.JWTSecret = opts.JWTSecret
 	}
+	config.SetGlobal(cfg)
 
 	// 1. Outbound Prerequisite Checker & ZFS Engine
 	prereqAdapter := prereq.NewSystemChecker()
@@ -258,6 +259,7 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 	dockerEnabled, dockerReason := prereqAdapter.IsModuleEnabled("docker")
 	lxcEnabled, lxcReason := prereqAdapter.IsModuleEnabled("lxc")
 	cifsEnabled, cifsReason := prereqAdapter.IsModuleEnabled("cifs")
+	webdavEnabled, webdavReason := prereqAdapter.IsModuleEnabled("webdav")
 
 	for _, mod := range []struct {
 		name    string
@@ -269,6 +271,7 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 		{"docker", dockerEnabled, dockerReason},
 		{"lxc", lxcEnabled, lxcReason},
 		{"cifs", cifsEnabled, cifsReason},
+		{"webdav", webdavEnabled, webdavReason},
 	} {
 		if mod.enabled {
 			logger.Info("module enabled", "module", mod.name, "details", mod.reason)
@@ -418,7 +421,11 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 	}
 	step("storage repositories ensured (isos, lxc-templates datasets)")
 
-	gateway, err := httpadapter.NewGateway(ctx, nasGRPC, identitySvc, kvmSvc, dockerSvc, lxcSvc, storageRepoSvc, webdavAdapter, uiFS, eventBus)
+	var activeWebdavHandler http.Handler
+	if cfg.Modules.WebDAV {
+		activeWebdavHandler = webdavAdapter
+	}
+	gateway, err := httpadapter.NewGateway(ctx, nasGRPC, identitySvc, kvmSvc, dockerSvc, lxcSvc, storageRepoSvc, activeWebdavHandler, uiFS, eventBus)
 	if err != nil {
 		return err
 	}
@@ -483,7 +490,7 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 	}
 
 	var webdavServer *http.Server
-	if cfg.Server.WebdavPort > 0 {
+	if cfg.Modules.WebDAV && cfg.Server.WebdavPort > 0 {
 		webdavAddr := net.JoinHostPort(bindHost, strconv.Itoa(cfg.Server.WebdavPort))
 		if bindHost != "127.0.0.1" && bindHost != "::1" && !strings.EqualFold(bindHost, "localhost") {
 			logger.Warn("dedicated WebDAV listener uses plaintext HTTP Basic Auth; use HTTPS /dav/ or --webdav-port 0 on untrusted networks", "addr", webdavAddr)

@@ -41,7 +41,8 @@ message CifsShare {
   string force_create_mode = 19;
   string force_directory_mode = 20;
   bool shadow_copy = 21;
-  bool time_machine = 22;
+  reserved 22;
+  reserved "time_machine";
   bool recycle_bin = 23;
 }
 

@@ -180,6 +180,8 @@ type SystemConfig struct {
 	ConfigFilePath   string                 `protobuf:"bytes,6,opt,name=config_file_path,json=configFilePath,proto3" json:"config_file_path,omitempty"`
 	AutoDiscover     bool                   `protobuf:"varint,7,opt,name=auto_discover,json=autoDiscover,proto3" json:"auto_discover,omitempty"`
 	DiscoveredPools  []*DiscoveredPool      `protobuf:"bytes,8,rep,name=discovered_pools,json=discoveredPools,proto3" json:"discovered_pools,omitempty"`
+	WebdavPort       int32                  `protobuf:"varint,9,opt,name=webdav_port,json=webdavPort,proto3" json:"webdav_port,omitempty"`
+	HttpsPort        int32                  `protobuf:"varint,10,opt,name=https_port,json=httpsPort,proto3" json:"https_port,omitempty"`
 	unknownFields    protoimpl.UnknownFields
 	sizeCache        protoimpl.SizeCache
 }
@@ -268,6 +270,20 @@ func (x *SystemConfig) GetDiscoveredPools() []*DiscoveredPool {
 		return x.DiscoveredPools
 	}
 	return nil
+}
+
+func (x *SystemConfig) GetWebdavPort() int32 {
+	if x != nil {
+		return x.WebdavPort
+	}
+	return 0
+}
+
+func (x *SystemConfig) GetHttpsPort() int32 {
+	if x != nil {
+		return x.HttpsPort
+	}
+	return 0
 }
 
 type GetSystemConfigRequest struct {
@@ -2305,7 +2321,7 @@ const file_nas_v1_system_proto_rawDesc = "" +
 	"\fdataset_path\x18\x06 \x01(\tR\vdatasetPath\x12\x1e\n" +
 	"\n" +
 	"mountpoint\x18\a \x01(\tR\n" +
-	"mountpoint\"\xe1\x02\n" +
+	"mountpoint\"\xa1\x03\n" +
 	"\fSystemConfig\x12\x1b\n" +
 	"\tmain_pool\x18\x01 \x01(\tR\bmainPool\x12%\n" +
 	"\x0esystem_dataset\x18\x02 \x01(\tR\rsystemDataset\x12+\n" +
@@ -2314,7 +2330,12 @@ const file_nas_v1_system_proto_rawDesc = "" +
 	"\x0fenabled_modules\x18\x05 \x03(\tR\x0eenabledModules\x12(\n" +
 	"\x10config_file_path\x18\x06 \x01(\tR\x0econfigFilePath\x12#\n" +
 	"\rauto_discover\x18\a \x01(\bR\fautoDiscover\x12A\n" +
-	"\x10discovered_pools\x18\b \x03(\v2\x16.nas.v1.DiscoveredPoolR\x0fdiscoveredPools\"\x18\n" +
+	"\x10discovered_pools\x18\b \x03(\v2\x16.nas.v1.DiscoveredPoolR\x0fdiscoveredPools\x12\x1f\n" +
+	"\vwebdav_port\x18\t \x01(\x05R\n" +
+	"webdavPort\x12\x1d\n" +
+	"\n" +
+	"https_port\x18\n" +
+	" \x01(\x05R\thttpsPort\"\x18\n" +
 	"\x16GetSystemConfigRequest\"\x99\x01\n" +
 	"\x19UpdateSystemConfigRequest\x12?\n" +
 	"\rsystem_config\x18\x01 \x01(\v2\x14.nas.v1.SystemConfigB\x04\xe2A\x01\x02R\fsystemConfig\x12;\n" +

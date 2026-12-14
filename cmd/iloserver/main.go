@@ -7,7 +7,9 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/url"
 	"os"
+	"path"
 	"path/filepath"
 	"strings"
 	"time"
@@ -51,6 +53,14 @@ func formatBytes(b int64) string {
 		exp++
 	}
 	return fmt.Sprintf("%.2f %cB", float64(b)/float64(div), "KMGTPE"[exp])
+}
+
+func isAllowedImageFilename(name string) bool {
+	if name == "" || name == "." || name == ".." || strings.ContainsAny(name, "/\\\x00") {
+		return false
+	}
+	lower := strings.ToLower(name)
+	return strings.HasSuffix(lower, ".iso") || strings.HasSuffix(lower, ".img")
 }
 
 type IsoItem struct {
@@ -123,39 +133,10 @@ func getPrimaryIP() string {
 	return "127.0.0.1"
 }
 
-func main() {
-	flag.Parse()
-
-	dir := *dirFlag
-	if dir == "" {
-		home, _ := os.UserHomeDir()
-		downloads := filepath.Join(home, "Downloads")
-		if stat, err := os.Stat(downloads); err == nil && stat.IsDir() {
-			dir = downloads
-		} else {
-			dir = "."
-		}
-	}
-
-	absDir, err := filepath.Abs(dir)
-	if err != nil {
-		log.Fatalf("Invalid directory: %v", err)
-	}
-
-	hostIP := getPrimaryIP()
-	port := *portFlag
-	addr := fmt.Sprintf("%s:%d", *bindFlag, port)
-
-	log.Printf("=================================================================")
-	log.Printf("   iLO 4 / 5 Scripted Virtual Media HTTP Server (Go RFC 7233)    ")
-	log.Printf("=================================================================")
-	log.Printf("  Serving Directory: %s", absDir)
-	log.Printf("  Listening Address: http://%s:%d/", hostIP, port)
-	log.Printf("=================================================================")
-
+func newIloMediaHandler(absDir, hostIP string, port int) http.Handler {
 	tmpl := template.Must(template.New("index").Parse(htmlTemplate))
 
-	handler := http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		logger := &responseLogger{ResponseWriter: w}
 
@@ -170,11 +151,22 @@ func main() {
 			logger.WriteHeader(http.StatusOK)
 			return
 		}
+		if r.Method != http.MethodGet && r.Method != http.MethodHead {
+			http.Error(logger, "Method Not Allowed", http.StatusMethodNotAllowed)
+			return
+		}
 
-		cleanPath := filepath.Clean(r.URL.Path)
+		cleanPath := path.Clean("/" + r.URL.Path)
 
 		// Root dashboard
-		if cleanPath == "/" || cleanPath == "." {
+		if cleanPath == "/" {
+			root, err := os.OpenRoot(absDir)
+			if err != nil {
+				http.Error(logger, "Failed to open directory", http.StatusInternalServerError)
+				return
+			}
+			defer root.Close()
+
 			entries, err := os.ReadDir(absDir)
 			if err != nil {
 				http.Error(logger, "Failed to read directory", http.StatusInternalServerError)
@@ -183,25 +175,27 @@ func main() {
 
 			var files []IsoItem
 			for _, entry := range entries {
-				if entry.IsDir() {
+				name := entry.Name()
+				if !isAllowedImageFilename(name) {
 					continue
 				}
-				name := entry.Name()
-				if strings.HasSuffix(strings.ToLower(name), ".iso") || strings.HasSuffix(strings.ToLower(name), ".img") {
-					info, err := entry.Info()
-					if err != nil {
-						continue
-					}
-					files = append(files, IsoItem{
-						Name:    name,
-						Size:    formatBytes(info.Size()),
-						ModTime: info.ModTime().Format("2006-01-02 15:04:05"),
-						Url:     fmt.Sprintf("http://%s:%d/%s", hostIP, port, name),
-					})
+				info, statErr := root.Stat(name)
+				if statErr != nil || info.IsDir() {
+					continue
 				}
+				files = append(files, IsoItem{
+					Name:    name,
+					Size:    formatBytes(info.Size()),
+					ModTime: info.ModTime().Format("2006-01-02 15:04:05"),
+					Url:     fmt.Sprintf("http://%s:%d/%s", hostIP, port, url.PathEscape(name)),
+				})
 			}
 
 			logger.Header().Set("Content-Type", "text/html; charset=utf-8")
+			if r.Method == http.MethodHead {
+				logger.WriteHeader(http.StatusOK)
+				return
+			}
 			_ = tmpl.Execute(logger, map[string]interface{}{
 				"Dir":    absDir,
 				"HostIP": hostIP,
@@ -211,17 +205,21 @@ func main() {
 			return
 		}
 
-		// File request
+		// File request: strictly confine to top-level .iso/.img files inside absDir via os.OpenRoot
 		relPath := strings.TrimPrefix(cleanPath, "/")
-		fullPath := filepath.Join(absDir, relPath)
-
-		// Security: prevent directory traversal outside absDir
-		if !strings.HasPrefix(fullPath, absDir) {
-			http.Error(logger, "Forbidden", http.StatusForbidden)
+		if !isAllowedImageFilename(relPath) {
+			http.Error(logger, "Forbidden: only .iso and .img virtual media images are served", http.StatusForbidden)
 			return
 		}
 
-		file, err := os.Open(fullPath)
+		root, err := os.OpenRoot(absDir)
+		if err != nil {
+			http.Error(logger, "Internal Server Error", http.StatusInternalServerError)
+			return
+		}
+		defer root.Close()
+
+		file, err := root.Open(relPath)
 		if err != nil {
 			http.NotFound(logger, r)
 			log.Printf("[%s] %s %s -> 404 Not Found (Remote: %s)", time.Now().Format("15:04:05"), r.Method, cleanPath, r.RemoteAddr)
@@ -235,11 +233,8 @@ func main() {
 			return
 		}
 
-		// Explicit Content-Type required by HP iLO 4
-		lower := strings.ToLower(stat.Name())
-		if strings.HasSuffix(lower, ".iso") || strings.HasSuffix(lower, ".img") {
-			logger.Header().Set("Content-Type", "application/octet-stream")
-		}
+		logger.Header().Set("Content-Type", "application/octet-stream")
+		logger.Header().Set("X-Content-Type-Options", "nosniff")
 
 		rangeHeader := r.Header.Get("Range")
 
@@ -264,13 +259,45 @@ func main() {
 			r.UserAgent(),
 		)
 	})
+}
+
+func main() {
+	flag.Parse()
+
+	dir := *dirFlag
+	if dir == "" {
+		home, _ := os.UserHomeDir()
+		downloads := filepath.Join(home, "Downloads")
+		if stat, err := os.Stat(downloads); err == nil && stat.IsDir() {
+			dir = downloads
+		} else {
+			dir = "."
+		}
+	}
+
+	absDir, err := filepath.Abs(dir)
+	if err != nil {
+		log.Fatalf("Invalid directory: %v", err)
+	}
+
+	hostIP := getPrimaryIP()
+	port := *portFlag
+	addr := net.JoinHostPort(*bindFlag, fmt.Sprintf("%d", port))
+
+	log.Printf("=================================================================")
+	log.Printf("   iLO 4 / 5 Scripted Virtual Media HTTP Server (Go RFC 7233)    ")
+	log.Printf("=================================================================")
+	log.Printf("  Serving Directory: %s", absDir)
+	log.Printf("  Listening Address: http://%s:%d/", hostIP, port)
+	log.Printf("=================================================================")
 
 	server := &http.Server{
-		Addr:        addr,
-		Handler:     handler,
-		ReadTimeout: 0, // No timeout for slow firmware reads during BIOS POST
-		WriteTimeout: 0,
-		IdleTimeout: 10 * time.Minute,
+		Addr:              addr,
+		Handler:           newIloMediaHandler(absDir, hostIP, port),
+		ReadHeaderTimeout: 10 * time.Second,
+		ReadTimeout:       0, // No body read timeout for slow firmware reads during BIOS POST
+		WriteTimeout:      0,
+		IdleTimeout:       10 * time.Minute,
 	}
 
 	if err := server.ListenAndServe(); err != nil && err != http.ErrServerClosed {

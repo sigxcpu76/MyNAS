@@ -4,11 +4,12 @@ import (
 	"bufio"
 	"bytes"
 	"context"
+	"encoding/json"
 	"fmt"
-	"html"
 	"os"
 	"os/exec"
 	"path/filepath"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -16,31 +17,101 @@ import (
 	"github.com/sigxcpu/nas/internal/domain"
 )
 
+type cifsPersistedState struct {
+	GlobalConfig domain.CifsGlobalConfig `json:"globalConfig"`
+	Shares       []domain.CifsShare      `json:"shares"`
+}
+
 type CifsAdapter struct {
 	mu           sync.RWMutex
 	configPath   string
+	statePath    string
 	shares       map[string]domain.CifsShare
 	globalConfig domain.CifsGlobalConfig
 }
 
 func NewCifsAdapter(stateDir string) *CifsAdapter {
 	cfgPath := "/etc/samba/smb.nas.conf"
-	if os.Geteuid() != 0 && stateDir != "" {
-		_ = os.MkdirAll(stateDir, 0o755)
-		cfgPath = filepath.Join(stateDir, "smb.nas.conf")
+	statePath := ""
+	if stateDir != "" {
+		_ = os.MkdirAll(stateDir, 0o700)
+		statePath = filepath.Join(stateDir, "cifs_state.json")
+		if os.Geteuid() != 0 {
+			cfgPath = filepath.Join(stateDir, "smb.nas.conf")
+		}
 	}
 
 	a := &CifsAdapter{
 		configPath:   cfgPath,
+		statePath:    statePath,
 		shares:       make(map[string]domain.CifsShare),
 		globalConfig: domain.DefaultCifsGlobalConfig(),
 	}
 
-	a.loadSambaConfig()
+	needsResync := a.loadSambaConfig()
+	a.loadStateFile()
 	if os.Geteuid() == 0 {
 		a.ensureIncludeInSmbConf()
+		if data, err := os.ReadFile("/etc/avahi/services/smb.service"); err == nil && bytes.Contains(data, []byte("_adisk._tcp")) {
+			needsResync = true
+		}
+	}
+	if needsResync {
+		a.saveStateFile()
+		_ = a.syncSambaConfig()
 	}
 	return a
+}
+
+func (a *CifsAdapter) loadStateFile() {
+	if a.statePath == "" {
+		return
+	}
+	data, err := os.ReadFile(a.statePath)
+	if err != nil {
+		return
+	}
+	var st cifsPersistedState
+	if err := json.Unmarshal(data, &st); err != nil {
+		return
+	}
+	a.globalConfig = st.GlobalConfig
+	for _, s := range st.Shares {
+		if s.ID == "" {
+			s.ID = s.ShareName
+		}
+		if s.ShareName == "" {
+			s.ShareName = s.ID
+		}
+		if err := s.Validate(); err == nil {
+			a.shares[s.ID] = s
+		}
+	}
+}
+
+func (a *CifsAdapter) saveStateFile() {
+	if a.statePath == "" {
+		return
+	}
+	_ = os.MkdirAll(filepath.Dir(a.statePath), 0o700)
+	ids := make([]string, 0, len(a.shares))
+	for id := range a.shares {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	list := make([]domain.CifsShare, 0, len(ids))
+	for _, id := range ids {
+		list = append(list, a.shares[id])
+	}
+	st := cifsPersistedState{
+		GlobalConfig: a.globalConfig,
+		Shares:       list,
+	}
+	data, err := json.MarshalIndent(st, "", "  ")
+	if err != nil {
+		return
+	}
+	_ = os.WriteFile(a.statePath, data, 0o600)
 }
 
 func (a *CifsAdapter) ensureIncludeInSmbConf() {
@@ -79,13 +150,14 @@ func (a *CifsAdapter) ensureIncludeInSmbConf() {
 	_ = os.WriteFile(mainConf, []byte(strings.Join(result, "\n")), 0o644)
 }
 
-func (a *CifsAdapter) loadSambaConfig() {
+func (a *CifsAdapter) loadSambaConfig() bool {
+	needsResync := false
 	if a.configPath == "" {
-		return
+		return false
 	}
 	f, err := os.Open(a.configPath)
 	if err != nil {
-		return
+		return false
 	}
 	defer f.Close()
 
@@ -107,7 +179,6 @@ func (a *CifsAdapter) loadSambaConfig() {
 		}
 
 		if strings.HasPrefix(line, "[") && strings.HasSuffix(line, "]") {
-			// Save previous share if was a share
 			if currentSection != "" && currentSection != "global" && currentShare.ShareName != "" {
 				currentShare.ID = currentShare.ShareName
 				a.shares[currentShare.ID] = currentShare
@@ -197,12 +268,13 @@ func (a *CifsAdapter) loadSambaConfig() {
 				currentShare.ReadList = strings.Fields(val)
 			case "write list":
 				currentShare.WriteList = strings.Fields(val)
+			case "fruit:time machine":
+				if parseBoolVal(val) {
+					needsResync = true
+				}
 			case "vfs objects":
 				if strings.Contains(val, "shadow_copy2") {
 					currentShare.ShadowCopy = true
-				}
-				if strings.Contains(val, "fruit") {
-					currentShare.TimeMachine = true
 				}
 				if strings.Contains(val, "recycle") {
 					currentShare.RecycleBin = true
@@ -215,6 +287,7 @@ func (a *CifsAdapter) loadSambaConfig() {
 		currentShare.ID = currentShare.ShareName
 		a.shares[currentShare.ID] = currentShare
 	}
+	return needsResync
 }
 
 func parseBoolVal(v string) bool {
@@ -244,6 +317,12 @@ func (a *CifsAdapter) GetShare(ctx context.Context, id string) (*domain.CifsShar
 }
 
 func (a *CifsAdapter) CreateShare(ctx context.Context, share domain.CifsShare) (*domain.CifsShare, error) {
+	if share.ShareName == "" {
+		share.ShareName = share.ID
+	}
+	if err := share.Validate(); err != nil {
+		return nil, err
+	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if _, exists := a.shares[share.ID]; exists {
@@ -253,6 +332,7 @@ func (a *CifsAdapter) CreateShare(ctx context.Context, share domain.CifsShare) (
 		_ = os.MkdirAll(share.Path, 0o775)
 	}
 	a.shares[share.ID] = share
+	a.saveStateFile()
 	_ = a.syncSambaConfig()
 	cp := share
 	return &cp, nil
@@ -284,7 +364,7 @@ func (a *CifsAdapter) UpdateShare(ctx context.Context, share domain.CifsShare, f
 	if hasField("path") && (!applyAll || share.Path != "") {
 		existing.Path = share.Path
 	}
-	if hasField("comment") && (!applyAll || share.Comment != "") {
+	if hasField("comment") {
 		existing.Comment = share.Comment
 	}
 	if hasField("read_only", "readOnly") {
@@ -338,14 +418,16 @@ func (a *CifsAdapter) UpdateShare(ctx context.Context, share domain.CifsShare, f
 	if hasField("shadow_copy", "shadowCopy") {
 		existing.ShadowCopy = share.ShadowCopy
 	}
-	if hasField("time_machine", "timeMachine") {
-		existing.TimeMachine = share.TimeMachine
-	}
 	if hasField("recycle_bin", "recycleBin") {
 		existing.RecycleBin = share.RecycleBin
 	}
 
+	if err := existing.Validate(); err != nil {
+		return nil, err
+	}
+
 	a.shares[share.ID] = existing
+	a.saveStateFile()
 	_ = a.syncSambaConfig()
 	cp := existing
 	return &cp, nil
@@ -358,6 +440,7 @@ func (a *CifsAdapter) DeleteShare(ctx context.Context, id string) error {
 		return fmt.Errorf("%w: cifs share %q", domain.ErrNotFound, id)
 	}
 	delete(a.shares, id)
+	a.saveStateFile()
 	_ = a.syncSambaConfig()
 	return nil
 }
@@ -373,28 +456,56 @@ func (a *CifsAdapter) UpdateGlobalConfig(ctx context.Context, config domain.Cifs
 	a.mu.Lock()
 	defer a.mu.Unlock()
 
-	if config.Workgroup != "" {
+	applyAll := len(fields) == 0
+	hasField := func(names ...string) bool {
+		if applyAll {
+			return true
+		}
+		for _, f := range fields {
+			for _, name := range names {
+				if f == name {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	if hasField("workgroup") && (!applyAll || config.Workgroup != "") {
 		a.globalConfig.Workgroup = config.Workgroup
 	}
-	if config.ServerString != "" {
+	if hasField("server_string", "serverString") && (!applyAll || config.ServerString != "") {
 		a.globalConfig.ServerString = config.ServerString
 	}
-	if config.Security != "" {
+	if hasField("security") && (!applyAll || config.Security != "") {
 		a.globalConfig.Security = config.Security
 	}
-	if config.MapToGuest != "" {
+	if hasField("map_to_guest", "mapToGuest") && (!applyAll || config.MapToGuest != "") {
 		a.globalConfig.MapToGuest = config.MapToGuest
 	}
-	if config.GuestAccount != "" {
+	if hasField("guest_account", "guestAccount") && (!applyAll || config.GuestAccount != "") {
 		a.globalConfig.GuestAccount = config.GuestAccount
 	}
-	if config.MaxLogSize > 0 {
+	if hasField("max_log_size", "maxLogSize") && config.MaxLogSize > 0 {
 		a.globalConfig.MaxLogSize = config.MaxLogSize
 	}
-	a.globalConfig.DisableSpoolss = config.DisableSpoolss
-	a.globalConfig.FruitAAPL = config.FruitAAPL
-	a.globalConfig.WSDDEnabled = config.WSDDEnabled
+	if !applyAll {
+		if hasField("disable_spoolss", "disableSpoolss") {
+			a.globalConfig.DisableSpoolss = config.DisableSpoolss
+		}
+		if hasField("fruit_aapl", "fruitAapl") {
+			a.globalConfig.FruitAAPL = config.FruitAAPL
+		}
+		if hasField("wsdd_enabled", "wsddEnabled") {
+			a.globalConfig.WSDDEnabled = config.WSDDEnabled
+		}
+	} else {
+		a.globalConfig.DisableSpoolss = config.DisableSpoolss
+		a.globalConfig.FruitAAPL = config.FruitAAPL
+		a.globalConfig.WSDDEnabled = config.WSDDEnabled
+	}
 
+	a.saveStateFile()
 	_ = a.syncSambaConfig()
 	cp := a.globalConfig
 	return &cp, nil
@@ -473,7 +584,7 @@ func (a *CifsAdapter) syncSambaConfig() error {
 	buf.WriteString("   force directory mode = 0775\n")
 	buf.WriteString("   access based share enum = yes\n")
 
-	// Global Fruit / macOS support
+	// Global Fruit / macOS metadata support (Time Machine explicitly disabled)
 	if a.globalConfig.FruitAAPL {
 		buf.WriteString("   fruit:aapl = yes\n")
 		buf.WriteString("   fruit:model = Macmini\n")
@@ -486,8 +597,15 @@ func (a *CifsAdapter) syncSambaConfig() error {
 	}
 	buf.WriteString("\n")
 
-	// Individual Share Sections
-	for _, s := range a.shares {
+	// Individual Share Sections in deterministic ID order
+	shareIDs := make([]string, 0, len(a.shares))
+	for id := range a.shares {
+		shareIDs = append(shareIDs, id)
+	}
+	sort.Strings(shareIDs)
+
+	for _, id := range shareIDs {
+		s := a.shares[id]
 		if !s.Enabled {
 			continue
 		}
@@ -504,6 +622,9 @@ func (a *CifsAdapter) syncSambaConfig() error {
 		fmt.Fprintf(&buf, "   guest ok = %s\n", yesNo(s.GuestOk))
 		if s.GuestOnly {
 			fmt.Fprintf(&buf, "   guest only = yes\n")
+		}
+		if shareGuestAcc := sanitizeSmbValue(s.GuestAccount); shareGuestAcc != "" {
+			fmt.Fprintf(&buf, "   guest account = %s\n", shareGuestAcc)
 		}
 		fmt.Fprintf(&buf, "   browseable = %s\n", yesNo(s.Browseable))
 
@@ -555,9 +676,9 @@ func (a *CifsAdapter) syncSambaConfig() error {
 		}
 		fmt.Fprintf(&buf, "   force directory mode = %s\n", forceDir)
 
-		// VFS modules
+		// VFS modules (Time Machine support disabled)
 		var vfs []string
-		if s.TimeMachine || a.globalConfig.FruitAAPL {
+		if a.globalConfig.FruitAAPL {
 			vfs = append(vfs, "catia", "fruit", "streams_xattr")
 		}
 		if s.ShadowCopy {
@@ -570,10 +691,8 @@ func (a *CifsAdapter) syncSambaConfig() error {
 		if len(vfs) > 0 {
 			fmt.Fprintf(&buf, "   vfs objects = %s\n", strings.Join(vfs, " "))
 		}
-
-		if s.TimeMachine {
-			fmt.Fprintf(&buf, "   fruit:time machine = yes\n")
-			fmt.Fprintf(&buf, "   fruit:time machine max size = 0\n")
+		if a.globalConfig.FruitAAPL {
+			buf.WriteString("   fruit:time machine = no\n")
 		}
 
 		if s.ShadowCopy {
@@ -629,24 +748,6 @@ func (a *CifsAdapter) syncAvahiDiscovery() {
 	buf.WriteString("    <port>0</port>\n")
 	buf.WriteString("    <txt-record>model=RackMac</txt-record>\n")
 	buf.WriteString("  </service>\n")
-
-	var tmShares []string
-	for _, s := range a.shares {
-		if s.Enabled && s.TimeMachine {
-			tmShares = append(tmShares, s.ShareName)
-		}
-	}
-	if len(tmShares) > 0 {
-		buf.WriteString("  <service>\n")
-		buf.WriteString("    <type>_adisk._tcp</type>\n")
-		buf.WriteString("    <port>9</port>\n")
-		buf.WriteString("    <txt-record>sys=waMa=0,adVF=0x100</txt-record>\n")
-		for i, tm := range tmShares {
-			fmt.Fprintf(&buf, "    <txt-record>dk%d=adVN=%s,adVF=0x82</txt-record>\n", i, html.EscapeString(sanitizeSmbSection(tm)))
-		}
-		buf.WriteString("  </service>\n")
-	}
-
 	buf.WriteString("</service-group>\n")
 	_ = os.WriteFile(filepath.Join(avahiDir, "smb.service"), buf.Bytes(), 0o644)
 
@@ -699,7 +800,6 @@ WantedBy=multi-user.target
 		}
 	} else if serviceName == "wsdd2" {
 		servicePath := "/etc/systemd/system/wsdd2.service"
-		// If neither /etc/systemd/system/wsdd2.service nor /lib/systemd/system/wsdd2.service exists, create one
 		_, errEtc := os.Stat(servicePath)
 		_, errLib := os.Stat("/lib/systemd/system/wsdd2.service")
 		_, errUsrLib := os.Stat("/usr/lib/systemd/system/wsdd2.service")

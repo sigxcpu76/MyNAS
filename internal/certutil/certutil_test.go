@@ -67,4 +67,32 @@ func TestEnsureTLSConfig_GenerateAndLoad(t *testing.T) {
 	if len(customCfg.Certificates) == 0 {
 		t.Errorf("expected loaded custom certificates")
 	}
+
+	// Combined PEM file containing server cert + private key must NEVER leak private key or leaf cert into caPEM
+	combinedPath := tempDir + "/combined.pem"
+	combinedBytes := append(append([]byte{}, certBytes...), keyBytes...)
+	if err := os.WriteFile(combinedPath, combinedBytes, 0600); err != nil {
+		t.Fatalf("write combined pem: %v", err)
+	}
+	_, combinedCA, err := EnsureTLSConfig(tempDir, combinedPath, combinedPath)
+	if err != nil {
+		t.Fatalf("EnsureTLSConfig combined pem failed: %v", err)
+	}
+	if len(combinedCA) != 0 {
+		t.Fatalf("expected empty caPEM for leaf+key combined PEM, got %d bytes: %s", len(combinedCA), string(combinedCA))
+	}
+
+	// Combined PEM containing CA cert + leaf cert + private key must extract ONLY the CA certificate
+	bundleWithCAPath := tempDir + "/bundle_with_ca.pem"
+	bundleBytes := append(append(append([]byte{}, certBytes...), caPEM...), keyBytes...)
+	if err := os.WriteFile(bundleWithCAPath, bundleBytes, 0600); err != nil {
+		t.Fatalf("write bundle_with_ca pem: %v", err)
+	}
+	_, extractedCA, err := EnsureTLSConfig(tempDir, bundleWithCAPath, bundleWithCAPath)
+	if err != nil {
+		t.Fatalf("EnsureTLSConfig bundle_with_ca failed: %v", err)
+	}
+	if string(extractedCA) != string(caPEM) {
+		t.Fatalf("expected extractedCA to equal only Root CA PEM without leaf cert or private key")
+	}
 }

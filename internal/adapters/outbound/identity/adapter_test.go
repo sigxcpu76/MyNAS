@@ -91,4 +91,24 @@ func TestIdentityAdapter_UID_GID_ValidationAndFiltering(t *testing.T) {
 	if err == nil {
 		t.Errorf("expected error updating group2 to existing GID %d, got nil", group1.GID)
 	}
+
+	// 7. Locking a user and enabling SMB must survive ListUsers system reloads
+	if _, err := adapter.UpdateUser(ctx, domain.User{
+		ID:         user1.ID,
+		Locked:     true,
+		SMBEnabled: true,
+	}, []string{"locked", "smb_enabled"}); err != nil {
+		t.Fatalf("UpdateUser lock failed: %v", err)
+	}
+	_, _ = adapter.ListUsers(ctx, false)
+	reloadedUser, err := adapter.GetUser(ctx, user1.ID)
+	if err != nil {
+		t.Fatalf("GetUser after ListUsers failed: %v", err)
+	}
+	if !reloadedUser.Locked {
+		t.Errorf("expected Locked=true to persist across ListUsers, got false")
+	}
+	if !reloadedUser.SMBEnabled {
+		t.Errorf("expected SMBEnabled=true to persist across ListUsers, got false")
+	}
 }

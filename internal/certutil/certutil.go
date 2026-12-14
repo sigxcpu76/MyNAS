@@ -26,7 +26,7 @@ func EnsureTLSConfig(certDir, customCertFile, customKeyFile string) (*tls.Config
 		}
 		var caPEM []byte
 		if caData, err := os.ReadFile(customCertFile); err == nil {
-			caPEM = caData
+			caPEM = extractCACertsPEM(caData)
 		}
 		tlsConfig := &tls.Config{
 			Certificates: []tls.Certificate{tlsCert},
@@ -278,4 +278,27 @@ func containsAllIPs(existing []net.IP, target []net.IP) bool {
 		}
 	}
 	return true
+}
+
+// extractCACertsPEM returns only PEM-encoded X.509 CA certificates (IsCA == true),
+// stripping private keys and leaf server certificates from combined PEM bundles.
+func extractCACertsPEM(pemData []byte) []byte {
+	var out []byte
+	rest := pemData
+	for len(rest) > 0 {
+		var block *pem.Block
+		block, rest = pem.Decode(rest)
+		if block == nil {
+			break
+		}
+		if block.Type != "CERTIFICATE" {
+			continue
+		}
+		cert, err := x509.ParseCertificate(block.Bytes)
+		if err != nil || !cert.IsCA {
+			continue
+		}
+		out = append(out, pem.EncodeToMemory(&pem.Block{Type: "CERTIFICATE", Bytes: block.Bytes})...)
+	}
+	return out
 }

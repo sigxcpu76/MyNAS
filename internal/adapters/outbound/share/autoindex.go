@@ -1,6 +1,8 @@
 package share
 
 import (
+	"crypto/rand"
+	"encoding/base64"
 	"fmt"
 	"html"
 	"io/fs"
@@ -16,7 +18,17 @@ import (
 	"github.com/sigxcpu/nas/internal/domain"
 )
 
-const autoIndexCSP = "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'"
+func generateCSPNonce() string {
+	var b [16]byte
+	if _, err := rand.Read(b[:]); err != nil {
+		return "nas-webdav-fallback-nonce"
+	}
+	return base64.RawStdEncoding.EncodeToString(b[:])
+}
+
+func buildAutoIndexCSP(nonce string) string {
+	return fmt.Sprintf("default-src 'none'; style-src 'unsafe-inline'; script-src 'nonce-%s'; img-src 'self' data:; frame-ancestors 'none'; form-action 'none'; base-uri 'none'", nonce)
+}
 
 func sanitizeHostHeader(raw string) string {
 	raw = strings.TrimSpace(raw)
@@ -79,7 +91,13 @@ func getFileIconAndType(name string, isDir bool) (string, string) {
 	}
 }
 
-func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavShare, relPath, diskPath string) {
+func serveAutoIndex(
+	w http.ResponseWriter,
+	r *http.Request,
+	share domain.WebdavShare,
+	relPath, diskPath string,
+	isAdmin, useDavPrefix, headOnly bool,
+) {
 	root, err := os.OpenRoot(share.Path)
 	if err != nil {
 		http.Error(w, "Could not open share directory", http.StatusInternalServerError)
@@ -97,6 +115,16 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
 		return
 	}
 
+	nonce := generateCSPNonce()
+	w.Header().Set("Content-Type", "text/html; charset=utf-8")
+	w.Header().Set("X-Content-Type-Options", "nosniff")
+	w.Header().Set("X-Frame-Options", "DENY")
+	w.Header().Set("Content-Security-Policy", buildAutoIndexCSP(nonce))
+	w.WriteHeader(http.StatusOK)
+	if headOnly {
+		return
+	}
+
 	var items []fileItem
 	var totalDirs, totalFiles int
 	var totalSize int64
@@ -108,8 +136,6 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
 			entryRel := entry.Name()
 			if fsRel != "." {
 				entryRel = filepath.Join(filepath.FromSlash(fsRel), entry.Name())
-			} else {
-				entryRel = entry.Name()
 			}
 			targetInfo, statErr := root.Stat(entryRel)
 			if statErr != nil {
@@ -134,8 +160,11 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
 			totalSize += size
 		}
 
+		// Prefix relative links with "./" so filenames containing ":" (e.g. "01:30.log" or
+		// "javascript:...") are always parsed as relative path segments per RFC 3986 §4.2,
+		// never as URI schemes.
 		encodedName := url.PathEscape(entry.Name())
-		href := encodedName
+		href := "./" + encodedName
 		if isDir {
 			href += "/"
 		}
@@ -161,15 +190,20 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
 		return strings.ToLower(items[i].Name) < strings.ToLower(items[j].Name)
 	})
 
+	basePrefix := "/"
+	if useDavPrefix {
+		basePrefix = "/dav/"
+	}
+
 	// Build breadcrumb segments
 	cleanRel := strings.Trim(filepath.Clean("/"+relPath), "/")
 	var breadcrumbs []struct{ Title, URL string }
-	breadcrumbs = append(breadcrumbs, struct{ Title, URL string }{"Shares", "/dav/"})
-	breadcrumbs = append(breadcrumbs, struct{ Title, URL string }{share.ID, "/dav/" + share.ID + "/"})
+	breadcrumbs = append(breadcrumbs, struct{ Title, URL string }{"Shares", basePrefix})
+	breadcrumbs = append(breadcrumbs, struct{ Title, URL string }{share.ID, basePrefix + url.PathEscape(share.ID) + "/"})
 
 	if cleanRel != "" && cleanRel != "." {
 		parts := strings.Split(cleanRel, "/")
-		acc := "/dav/" + share.ID + "/"
+		acc := basePrefix + url.PathEscape(share.ID) + "/"
 		for _, p := range parts {
 			acc += url.PathEscape(p) + "/"
 			breadcrumbs = append(breadcrumbs, struct{ Title, URL string }{p, acc})
@@ -184,13 +218,15 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
 	if r.TLS != nil || strings.EqualFold(r.Header.Get("X-Forwarded-Proto"), "https") {
 		scheme = "https"
 	}
-	mountURL := fmt.Sprintf("%s://%s/dav/%s/", scheme, host, url.PathEscape(share.ID))
+	mountURL := fmt.Sprintf("%s://%s%s%s/", scheme, host, basePrefix, url.PathEscape(share.ID))
 
-	w.Header().Set("Content-Type", "text/html; charset=utf-8")
-	w.Header().Set("X-Content-Type-Options", "nosniff")
-	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", autoIndexCSP)
-	w.WriteHeader(http.StatusOK)
+	displayDir := "/" + share.ID
+	if !isRoot {
+		displayDir += "/" + cleanRel
+	}
+	if isAdmin {
+		displayDir = diskPath
+	}
 
 	// Stream HTML Auto-Index
 	fmt.Fprintf(w, `<!DOCTYPE html>
@@ -490,26 +526,26 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
     </div>
 
     <div class="toolbar">
-      <input type="text" id="filter" class="filter-input" placeholder="Filter files..." oninput="filterItems(this.value)">
+      <input type="text" id="filter" class="filter-input" placeholder="Filter files...">
       <div class="mount-hint">
         <span>Mount URL: <strong>%s</strong></span>
-        <button class="copy-btn" data-mount-url="%s" onclick="copyMountURL(this)">Copy</button>
+        <button class="copy-btn" id="copy-mount-btn" data-mount-url="%s">Copy</button>
       </div>
     </div>
 
     <table>
       <thead>
         <tr>
-          <th class="sortable active-sort" onclick="sortTable('name')" id="th-name" title="Click to sort by Name">
+          <th class="sortable active-sort" data-sort-key="name" id="th-name" title="Click to sort by Name">
             <span class="th-content">Name <span class="sort-icon" id="icon-name">&#9650;</span></span>
           </th>
-          <th class="sortable" onclick="sortTable('type')" id="th-type" title="Click to sort by Type">
+          <th class="sortable" data-sort-key="type" id="th-type" title="Click to sort by Type">
             <span class="th-content">Type <span class="sort-icon" id="icon-type">&#8645;</span></span>
           </th>
-          <th class="sortable" onclick="sortTable('size')" id="th-size" title="Click to sort by Size">
+          <th class="sortable" data-sort-key="size" id="th-size" title="Click to sort by Size">
             <span class="th-content">Size <span class="sort-icon" id="icon-size">&#8645;</span></span>
           </th>
-          <th class="sortable" onclick="sortTable('date')" id="th-date" title="Click to sort by Last Modified">
+          <th class="sortable" data-sort-key="date" id="th-date" title="Click to sort by Last Modified">
             <span class="th-content">Last Modified <span class="sort-icon" id="icon-date">&#8645;</span></span>
           </th>
           <th style="text-align: right">Action</th>
@@ -602,7 +638,7 @@ func serveAutoIndex(w http.ResponseWriter, r *http.Request, share domain.WebdavS
     </div>
   </div>
 </div>
-<script>
+<script nonce="%s">
 var currentSortKey = 'name';
 var currentSortAsc = true;
 
@@ -624,7 +660,6 @@ function sortTable(key) {
     var aIsDir = a.getAttribute('data-is-dir') === 'true';
     var bIsDir = b.getAttribute('data-is-dir') === 'true';
 
-    // Group directories at top
     if (aIsDir !== bIsDir) {
       return aIsDir ? -1 : 1;
     }
@@ -644,7 +679,6 @@ function sortTable(key) {
       if (cmp !== 0) return currentSortAsc ? cmp : -cmp;
     }
 
-    // Default or tie-breaker: sort by name
     var nA = a.getAttribute('data-name') || '';
     var nB = b.getAttribute('data-name') || '';
     return currentSortAsc ? nA.localeCompare(nB) : nB.localeCompare(nA);
@@ -699,18 +733,45 @@ function filterItems(q) {
     rows[i].style.display = name.indexOf(query) !== -1 ? '' : 'none';
   }
 }
+
+var filterEl = document.getElementById('filter');
+if (filterEl) {
+  filterEl.addEventListener('input', function() { filterItems(filterEl.value); });
+}
+var copyBtn = document.getElementById('copy-mount-btn');
+if (copyBtn) {
+  copyBtn.addEventListener('click', function() { copyMountURL(copyBtn); });
+}
+document.querySelectorAll('th.sortable[data-sort-key]').forEach(function(th) {
+  th.addEventListener('click', function() {
+    sortTable(th.getAttribute('data-sort-key') || 'name');
+  });
+});
 </script>
 </body>
 </html>
-`, html.EscapeString(diskPath), totalDirs, totalFiles, formatBytes(totalSize))
+`, html.EscapeString(displayDir), totalDirs, totalFiles, formatBytes(totalSize), nonce)
 }
 
-func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.WebdavShare) {
+func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.WebdavShare, isAdmin, useDavPrefix, headOnly bool) {
+	nonce := generateCSPNonce()
 	w.Header().Set("Content-Type", "text/html; charset=utf-8")
 	w.Header().Set("X-Content-Type-Options", "nosniff")
 	w.Header().Set("X-Frame-Options", "DENY")
-	w.Header().Set("Content-Security-Policy", autoIndexCSP)
+	w.Header().Set("Content-Security-Policy", buildAutoIndexCSP(nonce))
 	w.WriteHeader(http.StatusOK)
+	if headOnly {
+		return
+	}
+
+	basePrefix := "/"
+	if useDavPrefix {
+		basePrefix = "/dav/"
+	}
+
+	sort.Slice(shares, func(i, j int) bool {
+		return strings.ToLower(shares[i].ID) < strings.ToLower(shares[j].ID)
+	})
 
 	fmt.Fprintf(w, `<!DOCTYPE html>
 <html lang="en">
@@ -852,25 +913,22 @@ func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.We
         <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
         Available WebDAV Shares
       </h1>
-      <span style="font-size: 13px; color: var(--text-secondary)">%d configured</span>
+      <span style="font-size: 13px; color: var(--text-secondary)">%d available</span>
     </div>
     <div class="toolbar">
-      <input type="text" id="share-filter" class="filter-input" placeholder="Filter shares..." oninput="filterShares(this.value)">
+      <input type="text" id="share-filter" class="filter-input" placeholder="Filter shares...">
     </div>
     <table>
       <thead>
         <tr>
-          <th class="sortable active-sort" onclick="sortShares('id')" id="th-share-id" title="Click to sort by Share ID">
+          <th class="sortable active-sort" data-sort-key="id" id="th-share-id" title="Click to sort by Share ID">
             <span class="th-content">Share ID <span class="sort-icon" id="icon-share-id">&#9650;</span></span>
           </th>
-          <th class="sortable" onclick="sortShares('path')" id="th-share-path" title="Click to sort by Path">
-            <span class="th-content">Filesystem Path &amp; Description <span class="sort-icon" id="icon-share-path">&#8645;</span></span>
+          <th class="sortable" data-sort-key="path" id="th-share-path" title="Click to sort by Description">
+            <span class="th-content">Endpoint &amp; Description <span class="sort-icon" id="icon-share-path">&#8645;</span></span>
           </th>
-          <th class="sortable" onclick="sortShares('access')" id="th-share-access" title="Click to sort by Access">
+          <th class="sortable" data-sort-key="access" id="th-share-access" title="Click to sort by Access">
             <span class="th-content">Access <span class="sort-icon" id="icon-share-access">&#8645;</span></span>
-          </th>
-          <th class="sortable" onclick="sortShares('allowed')" id="th-share-allowed" title="Click to sort by Allowed Identity">
-            <span class="th-content">Allowed <span class="sort-icon" id="icon-share-allowed">&#8645;</span></span>
           </th>
           <th style="text-align: right">Action</th>
         </tr>
@@ -881,7 +939,7 @@ func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.We
 	if len(shares) == 0 {
 		fmt.Fprint(w, `
         <tr>
-          <td colspan="5" style="text-align: center; color: var(--text-secondary); padding: 36px">
+          <td colspan="4" style="text-align: center; color: var(--text-secondary); padding: 36px">
             No active WebDAV shares configured.
           </td>
         </tr>
@@ -894,23 +952,14 @@ func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.We
 				modeClass = "badge-ro"
 				modeLabel = "RO"
 			}
-			allowed := "all authenticated"
-			if len(s.AllowedUsers) > 0 || len(s.AllowedGroups) > 0 {
-				parts := make([]string, 0, len(s.AllowedUsers)+len(s.AllowedGroups))
-				parts = append(parts, s.AllowedUsers...)
-				for _, g := range s.AllowedGroups {
-					if strings.HasPrefix(g, "@") {
-						parts = append(parts, g)
-					} else {
-						parts = append(parts, "@"+g)
-					}
-				}
-				allowed = strings.Join(parts, ", ")
+			shareHref := fmt.Sprintf("%s%s/", basePrefix, url.PathEscape(s.ID))
+			displayPath := shareHref
+			if isAdmin {
+				displayPath = s.Path
 			}
-			shareHref := fmt.Sprintf("/dav/%s/", s.ID)
 
 			fmt.Fprintf(w, `
-        <tr class="share-row" data-id="%s" data-path="%s" data-access="%s" data-allowed="%s">
+        <tr class="share-row" data-id="%s" data-path="%s" data-access="%s">
           <td class="name-cell">
             <a href="%s">%s</a>
           </td>
@@ -919,34 +968,31 @@ func serveSharesIndex(w http.ResponseWriter, r *http.Request, shares []domain.We
             <div style="font-size: 11px; color: var(--text-secondary)">%s</div>
           </td>
           <td><span class="badge %s">%s</span></td>
-          <td style="font-size: 12px; color: var(--text-secondary)">%s</td>
           <td style="text-align: right">
             <a href="%s" class="btn">Browse</a>
           </td>
         </tr>
 `,
 				html.EscapeString(strings.ToLower(s.ID)),
-				html.EscapeString(strings.ToLower(s.Path+" "+s.Description)),
+				html.EscapeString(strings.ToLower(displayPath+" "+s.Description)),
 				html.EscapeString(strings.ToLower(modeLabel)),
-				html.EscapeString(strings.ToLower(allowed)),
-				shareHref,
+				html.EscapeString(shareHref),
 				html.EscapeString(s.ID),
-				html.EscapeString(s.Path),
+				html.EscapeString(displayPath),
 				html.EscapeString(s.Description),
 				modeClass,
 				modeLabel,
-				html.EscapeString(allowed),
-				shareHref,
+				html.EscapeString(shareHref),
 			)
 		}
 	}
 
-	fmt.Fprint(w, `
+	fmt.Fprintf(w, `
       </tbody>
     </table>
   </div>
 </div>
-<script>
+<script nonce="%s">
 var currentShareSort = 'id';
 var currentShareAsc = true;
 
@@ -972,7 +1018,7 @@ function sortShares(key) {
 }
 
 function updateShareSortIcons() {
-  var keys = ['id', 'path', 'access', 'allowed'];
+  var keys = ['id', 'path', 'access'];
   for (var i = 0; i < keys.length; i++) {
     var k = keys[i];
     var th = document.getElementById('th-share-' + k);
@@ -997,8 +1043,18 @@ function filterShares(q) {
     rows[i].style.display = (id.indexOf(query) !== -1 || path.indexOf(query) !== -1) ? '' : 'none';
   }
 }
+
+var shareFilter = document.getElementById('share-filter');
+if (shareFilter) {
+  shareFilter.addEventListener('input', function() { filterShares(shareFilter.value); });
+}
+document.querySelectorAll('th.sortable[data-sort-key]').forEach(function(th) {
+  th.addEventListener('click', function() {
+    sortShares(th.getAttribute('data-sort-key') || 'id');
+  });
+});
 </script>
 </body>
 </html>
-`)
+`, nonce)
 }

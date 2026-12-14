@@ -19,6 +19,8 @@ type SystemConfig struct {
 	ConfigFilePath   string           `json:"configFilePath"`
 	AutoDiscover     bool             `json:"autoDiscover"`
 	DiscoveredPools  []DiscoveredPool `json:"discoveredPools"`
+	WebdavPort       int32            `json:"webdavPort"`
+	HttpsPort        int32            `json:"httpsPort"`
 }
 
 type CpuTelemetry struct {

@@ -41,7 +41,6 @@ describe('CIFS Shares & Global Config Mappers', () => {
       force_create_mode: '0664',
       force_directory_mode: '0775',
       shadow_copy: true,
-      time_machine: true,
       recycle_bin: true,
     };
     const share = mapCifsShare(raw);
@@ -58,7 +57,7 @@ describe('CIFS Shares & Global Config Mappers', () => {
     expect(share.createMask).toBe('0664');
     expect(share.directoryMask).toBe('0775');
     expect(share.shadowCopy).toBe(true);
-    expect(share.timeMachine).toBe(true);
+    expect((share as any).timeMachine).toBeUndefined();
     expect(share.recycleBin).toBe(true);
   });
 
@@ -206,5 +205,45 @@ describe('CIFS Shares & Global Config Mappers', () => {
     await wrapper.setProps({ activeSubtab: 'webdav' });
     expect(wrapper.text()).toContain('WebDAV Endpoints');
     expect(wrapper.text()).not.toContain('SMB / CIFS Shares');
+  });
+
+  it('shows hidden CIFS share to non-admin member of validGroups and omits Time Machine UI', async () => {
+    const { mount } = await import('@vue/test-utils');
+    const { default: SharesView } = await import('../src/ui/views/SharesView.vue');
+    const { nasState } = await import('../src/ui/store');
+
+    nasState.currentUser = {
+      name: 'users/bob',
+      username: 'bob',
+      isAdmin: false,
+      primaryGroup: 'users',
+      supplementaryGroups: ['engineering'],
+    } as any;
+    nasState.cifsShares = [
+      {
+        name: 'cifsShares/eng-vault',
+        shareName: 'eng-vault',
+        path: '/mnt/tank/eng',
+        browseable: false,
+        validUsers: [],
+        validGroups: ['engineering'],
+        enabled: true,
+      } as any,
+      {
+        name: 'cifsShares/hr-vault',
+        shareName: 'hr-vault',
+        path: '/mnt/tank/hr',
+        browseable: false,
+        validUsers: [],
+        validGroups: ['hr'],
+        enabled: true,
+      } as any,
+    ];
+
+    const wrapper = mount(SharesView, { props: { activeSubtab: 'cifs' } });
+    expect(wrapper.text()).toContain('eng-vault');
+    expect(wrapper.text()).not.toContain('hr-vault');
+    expect(wrapper.text()).not.toContain('Time Machine');
+    nasState.currentUser = null;
   });
 });

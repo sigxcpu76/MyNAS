@@ -3,6 +3,9 @@ package identity
 import (
 	"bufio"
 	"context"
+	"crypto/hmac"
+	"crypto/rand"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,24 +21,32 @@ import (
 type PasswordVerifier func(username, password string) error
 
 type Adapter struct {
-	mu             sync.RWMutex
-	users          map[string]domain.User
-	groups         map[string]domain.Group
-	verifyPassword PasswordVerifier
-	nextUID        int32
-	nextGID        int32
+	mu              sync.RWMutex
+	users           map[string]domain.User
+	groups          map[string]domain.Group
+	lockedOverrides map[string]bool
+	verifyPassword  PasswordVerifier
+	nextUID         int32
+	nextGID         int32
+
+	smbMu         sync.Mutex
+	smbSalt       [32]byte
+	smbSyncedHash map[string][32]byte
 }
 
 func NewAdapter() *Adapter {
 	a := &Adapter{
-		users:   make(map[string]domain.User),
-		groups:  make(map[string]domain.Group),
-		nextUID: 1000,
-		nextGID: 1000,
+		users:           make(map[string]domain.User),
+		groups:          make(map[string]domain.Group),
+		lockedOverrides: make(map[string]bool),
+		smbSyncedHash:   make(map[string][32]byte),
+		nextUID:         1000,
+		nextGID:         1000,
 		verifyPassword: func(username, password string) error {
 			return AuthenticatePAM("", username, password)
 		},
 	}
+	_, _ = rand.Read(a.smbSalt[:])
 	a.loadFromLinuxSystem()
 	a.loadSambaUsers()
 	return a
@@ -48,6 +59,16 @@ func (a *Adapter) SetPasswordVerifier(fn PasswordVerifier) {
 	a.verifyPassword = fn
 }
 
+func (a *Adapter) computeSmbDigest(username, password string) [32]byte {
+	mac := hmac.New(sha256.New, a.smbSalt[:])
+	_, _ = mac.Write([]byte(username))
+	_, _ = mac.Write([]byte{0})
+	_, _ = mac.Write([]byte(password))
+	var out [32]byte
+	copy(out[:], mac.Sum(nil))
+	return out
+}
+
 func (a *Adapter) loadSambaUsers() {
 	if _, err := exec.LookPath("pdbedit"); err != nil {
 		return
@@ -56,6 +77,7 @@ func (a *Adapter) loadSambaUsers() {
 	if err != nil {
 		return
 	}
+	smbSet := make(map[string]bool)
 	scanner := bufio.NewScanner(strings.NewReader(string(out)))
 	for scanner.Scan() {
 		line := strings.TrimSpace(scanner.Text())
@@ -63,17 +85,45 @@ func (a *Adapter) loadSambaUsers() {
 			continue
 		}
 		parts := strings.Split(line, ":")
-		if len(parts) > 0 {
-			username := parts[0]
-			if u, ok := a.users[username]; ok {
-				u.SMBEnabled = true
-				a.users[username] = u
-			}
+		if len(parts) > 0 && parts[0] != "" {
+			smbSet[parts[0]] = true
+		}
+	}
+	for username, u := range a.users {
+		if smbSet[username] {
+			u.SMBEnabled = true
+			a.users[username] = u
 		}
 	}
 }
 
+func readShadowLockedUsers() map[string]bool {
+	locked := make(map[string]bool)
+	f, err := os.Open("/etc/shadow")
+	if err != nil {
+		return locked
+	}
+	defer f.Close()
+	scanner := bufio.NewScanner(f)
+	for scanner.Scan() {
+		line := strings.TrimSpace(scanner.Text())
+		if line == "" || strings.HasPrefix(line, "#") {
+			continue
+		}
+		parts := strings.Split(line, ":")
+		if len(parts) < 2 {
+			continue
+		}
+		pw := parts[1]
+		if strings.HasPrefix(pw, "!$") || pw == "!" || pw == "!!" {
+			locked[parts[0]] = true
+		}
+	}
+	return locked
+}
+
 func (a *Adapter) loadFromLinuxSystem() {
+	shadowLocked := readShadowLockedUsers()
 	gidToName := make(map[int32]string)
 	if f, err := os.Open("/etc/group"); err == nil {
 		defer f.Close()
@@ -156,6 +206,15 @@ func (a *Adapter) loadFromLinuxSystem() {
 				gidToName[int32(gid)] == "wheel" ||
 				gidToName[int32(gid)] == "sudo"
 
+			isLocked := shadowLocked[username]
+			smbEnabled := false
+			if prev, exists := a.users[username]; exists {
+				smbEnabled = prev.SMBEnabled
+			}
+			if override, hasOverride := a.lockedOverrides[username]; hasOverride {
+				isLocked = override
+			}
+
 			keys := readAuthorizedKeys(homeDir)
 			u := domain.User{
 				ID:                  username,
@@ -170,9 +229,10 @@ func (a *Adapter) loadFromLinuxSystem() {
 				SSHEnabled:          sshEnabled,
 				SSHPasswordAuth:     sshEnabled,
 				SSHAuthorizedKeys:   keys,
-				Locked:              false,
+				Locked:              isLocked,
 				SystemAccount:       isSystem,
 				IsAdmin:             isAdmin,
+				SMBEnabled:          smbEnabled,
 			}
 			a.users[username] = u
 			if int32(uid) >= a.nextUID && uid <= 10000 {
@@ -226,6 +286,7 @@ func (a *Adapter) Authenticate(ctx context.Context, username, password string) (
 		// User might have been created via CLI (adduser/useradd) after daemon startup.
 		a.mu.Lock()
 		a.loadFromLinuxSystem()
+		a.loadSambaUsers()
 		user, ok = a.users[username]
 		a.mu.Unlock()
 	}
@@ -233,18 +294,31 @@ func (a *Adapter) Authenticate(ctx context.Context, username, password string) (
 		return nil, invalid
 	}
 
-	cp := user
-	cp.Password = ""
-
-	// Automatically synchronize Samba password upon successful authentication
+	// Synchronize Samba password at most once per unique (username, password) digest
+	// instead of spawning smbpasswd on every stateless HTTP Basic Auth request.
 	if os.Geteuid() == 0 && password != "" {
-		a.syncSambaUser(username, password)
+		a.syncSambaUserOnce(username, password)
+		a.mu.RLock()
+		if updated, exists := a.users[username]; exists {
+			user = updated
+		}
+		a.mu.RUnlock()
 	}
 
+	cp := user
+	cp.Password = ""
 	return &cp, nil
 }
 
-func (a *Adapter) syncSambaUser(username, password string) {
+func (a *Adapter) syncSambaUserOnce(username, password string) {
+	digest := a.computeSmbDigest(username, password)
+
+	a.smbMu.Lock()
+	defer a.smbMu.Unlock()
+
+	if prev, ok := a.smbSyncedHash[username]; ok && hmac.Equal(prev[:], digest[:]) {
+		return
+	}
 	if _, err := exec.LookPath("smbpasswd"); err != nil {
 		return
 	}
@@ -252,6 +326,7 @@ func (a *Adapter) syncSambaUser(username, password string) {
 	cmd.Stdin = strings.NewReader(fmt.Sprintf("%s\n%s\n", password, password))
 	if err := cmd.Run(); err == nil {
 		_ = exec.Command("smbpasswd", "-e", username).Run()
+		a.smbSyncedHash[username] = digest
 		a.mu.Lock()
 		if u, exists := a.users[username]; exists {
 			u.SMBEnabled = true
@@ -259,6 +334,12 @@ func (a *Adapter) syncSambaUser(username, password string) {
 		}
 		a.mu.Unlock()
 	}
+}
+
+func (a *Adapter) clearSmbSyncDigest(username string) {
+	a.smbMu.Lock()
+	delete(a.smbSyncedHash, username)
+	a.smbMu.Unlock()
 }
 
 func (a *Adapter) findNextAvailableUIDLocked() int32 {
@@ -302,6 +383,7 @@ func (a *Adapter) findNextAvailableGIDLocked() int32 {
 func (a *Adapter) ListUsers(ctx context.Context, includeSystem bool) ([]domain.User, error) {
 	a.mu.Lock()
 	a.loadFromLinuxSystem()
+	a.loadSambaUsers()
 	a.mu.Unlock()
 
 	a.mu.RLock()
@@ -325,6 +407,7 @@ func (a *Adapter) GetUser(ctx context.Context, username string) (*domain.User, e
 	if !ok {
 		a.mu.Lock()
 		a.loadFromLinuxSystem()
+		a.loadSambaUsers()
 		u, ok = a.users[username]
 		a.mu.Unlock()
 	}
@@ -388,6 +471,9 @@ func (a *Adapter) CreateUser(ctx context.Context, user domain.User) (*domain.Use
 			cmd.Stdin = strings.NewReader(fmt.Sprintf("%s:%s", user.ID, user.Password))
 			_ = cmd.Run()
 		}
+		if user.Locked {
+			_ = exec.CommandContext(ctx, "usermod", "-L", user.ID).Run()
+		}
 		if len(user.SSHAuthorizedKeys) > 0 {
 			writeAuthorizedKeys(user.HomeDirectory, user.SSHAuthorizedKeys)
 		}
@@ -400,10 +486,15 @@ func (a *Adapter) CreateUser(ctx context.Context, user domain.User) (*domain.Use
 			}
 		}
 	}
-	if user.SMBPassword != "" {
+	if user.SMBPassword != "" && user.SMBEnabled {
+		a.smbMu.Lock()
+		a.smbSyncedHash[user.ID] = a.computeSmbDigest(user.ID, user.SMBPassword)
+		a.smbMu.Unlock()
+	} else if user.SMBPassword != "" {
 		user.SMBEnabled = true
 	}
 
+	a.lockedOverrides[user.ID] = user.Locked
 	user.Password = ""
 	user.SMBPassword = ""
 	a.users[user.ID] = user
@@ -419,7 +510,25 @@ func (a *Adapter) UpdateUser(ctx context.Context, user domain.User, fields []str
 		return nil, fmt.Errorf("%w: linux user %q", domain.ErrNotFound, user.ID)
 	}
 
-	if user.UID > 0 && user.UID != existing.UID {
+	applyAll := len(fields) == 0
+	hasField := func(names ...string) bool {
+		if applyAll {
+			return true
+		}
+		for _, f := range fields {
+			for _, name := range names {
+				if f == name {
+					return true
+				}
+			}
+		}
+		return false
+	}
+
+	prevLocked := existing.Locked
+	prevShell := existing.Shell
+
+	if hasField("uid") && user.UID > 0 && user.UID != existing.UID {
 		for _, other := range a.users {
 			if other.ID != user.ID && other.UID == user.UID {
 				return nil, fmt.Errorf("%w: UID %d is already in use by user %q", domain.ErrAlreadyExists, user.UID, other.Username)
@@ -428,32 +537,59 @@ func (a *Adapter) UpdateUser(ctx context.Context, user domain.User, fields []str
 		existing.UID = user.UID
 	}
 
-	if user.FullName != "" {
+	if hasField("full_name", "fullName") && (!applyAll || user.FullName != "") {
 		existing.FullName = user.FullName
 	}
-	if user.HomeDirectory != "" {
+	if hasField("home_directory", "homeDirectory") && (!applyAll || user.HomeDirectory != "") {
 		existing.HomeDirectory = user.HomeDirectory
 	}
-	if user.Shell != "" {
+	if hasField("shell") && (!applyAll || user.Shell != "") {
 		existing.Shell = user.Shell
 	}
-	if user.PrimaryGroup != "" {
+	if hasField("primary_group", "primaryGroup") && (!applyAll || user.PrimaryGroup != "") {
 		existing.PrimaryGroup = user.PrimaryGroup
 	}
-	if user.SupplementaryGroups != nil {
+	if hasField("supplementary_groups", "supplementaryGroups") && (!applyAll || user.SupplementaryGroups != nil) {
 		existing.SupplementaryGroups = user.SupplementaryGroups
 	}
-	existing.SSHEnabled = user.SSHEnabled
-	existing.SSHPasswordAuth = user.SSHPasswordAuth
-	if user.SSHAuthorizedKeys != nil {
+	if hasField("ssh_enabled", "sshEnabled") {
+		existing.SSHEnabled = user.SSHEnabled
+		if !existing.SSHEnabled && !hasField("shell") {
+			existing.Shell = "/usr/sbin/nologin"
+		}
+	}
+	if hasField("ssh_password_auth", "sshPasswordAuth") {
+		existing.SSHPasswordAuth = user.SSHPasswordAuth
+	}
+	if hasField("ssh_authorized_keys", "sshAuthorizedKeys") && (!applyAll || user.SSHAuthorizedKeys != nil) {
 		existing.SSHAuthorizedKeys = user.SSHAuthorizedKeys
 	}
-	existing.Locked = user.Locked
-	existing.IsAdmin = user.IsAdmin
+	if hasField("locked") {
+		existing.Locked = user.Locked
+		a.lockedOverrides[user.ID] = user.Locked
+	}
+	if hasField("is_admin", "isAdmin") {
+		existing.IsAdmin = user.IsAdmin
+	}
+
+	if os.Geteuid() == 0 {
+		if existing.Shell != "" && existing.Shell != prevShell {
+			_ = exec.CommandContext(ctx, "usermod", "-s", existing.Shell, user.ID).Run()
+		}
+		if existing.Locked != prevLocked {
+			if existing.Locked {
+				_ = exec.CommandContext(ctx, "usermod", "-L", user.ID).Run()
+			} else {
+				_ = exec.CommandContext(ctx, "usermod", "-U", user.ID).Run()
+			}
+		}
+	}
+
 	if user.Password != "" {
 		if user.SMBPassword == "" {
 			user.SMBPassword = user.Password
 		}
+		a.clearSmbSyncDigest(user.ID)
 		if os.Geteuid() == 0 {
 			cmd := exec.CommandContext(ctx, "chpasswd")
 			cmd.Stdin = strings.NewReader(fmt.Sprintf("%s:%s", user.ID, user.Password))
@@ -462,14 +598,20 @@ func (a *Adapter) UpdateUser(ctx context.Context, user domain.User, fields []str
 	}
 	if user.SMBPassword != "" {
 		existing.SMBEnabled = true
+		a.clearSmbSyncDigest(user.ID)
 		if os.Geteuid() == 0 {
 			cmd := exec.CommandContext(ctx, "smbpasswd", "-a", "-s", user.ID)
 			cmd.Stdin = strings.NewReader(fmt.Sprintf("%s\n%s\n", user.SMBPassword, user.SMBPassword))
-			_ = cmd.Run()
+			if err := cmd.Run(); err == nil {
+				a.smbMu.Lock()
+				a.smbSyncedHash[user.ID] = a.computeSmbDigest(user.ID, user.SMBPassword)
+				a.smbMu.Unlock()
+			}
 		}
 	}
-	if user.SMBEnabled != existing.SMBEnabled {
+	if hasField("smb_enabled", "smbEnabled") && user.SMBEnabled != existing.SMBEnabled {
 		existing.SMBEnabled = user.SMBEnabled
+		a.clearSmbSyncDigest(user.ID)
 		if os.Geteuid() == 0 {
 			if existing.SMBEnabled {
 				_ = exec.CommandContext(ctx, "smbpasswd", "-e", user.ID).Run()
@@ -501,6 +643,8 @@ func (a *Adapter) DeleteUser(ctx context.Context, username string, removeHome bo
 		args = append(args, username)
 		_ = exec.CommandContext(ctx, "userdel", args...).Run()
 	}
+	a.clearSmbSyncDigest(username)
+	delete(a.lockedOverrides, username)
 	delete(a.users, username)
 	return nil
 }

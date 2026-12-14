@@ -10,6 +10,7 @@ import (
 	"sync"
 	"time"
 
+	"github.com/sigxcpu/nas/internal/config"
 	"github.com/sigxcpu/nas/internal/domain"
 )
 
@@ -296,12 +297,37 @@ func (c *SystemChecker) SetAllModulesInstalledForTest() {
 	}
 }
 
+func isModuleEnabledInConfig(module string) bool {
+	cfg := config.GetGlobal()
+	if cfg == nil {
+		return true
+	}
+	switch module {
+	case "kvm":
+		return cfg.Modules.KVM
+	case "docker":
+		return cfg.Modules.Docker
+	case "lxc":
+		return cfg.Modules.LXC
+	case "cifs":
+		return cfg.Modules.CIFS
+	case "webdav":
+		return cfg.Modules.WebDAV
+	default:
+		return true
+	}
+}
+
 // IsModuleEnabled returns true if all required underlying binaries and libraries for the module
-// ("zfs", "kvm", "docker", "lxc", "cifs") are installed on the host,
+// ("zfs", "kvm", "docker", "lxc", "cifs", "webdav") are installed on the host,
 // and verifies that a main ZFS storage pool has been selected for modules other than zfs.
 func (c *SystemChecker) IsModuleEnabled(module string) (bool, string) {
 	c.mu.RLock()
 	defer c.mu.RUnlock()
+
+	if !c.testAllInstalled && !isModuleEnabledInConfig(module) {
+		return false, fmt.Sprintf("module %q is disabled in configuration", strings.ToUpper(module))
+	}
 
 	// Gating: Only ZFS and basic storage telemetry are allowed until a main pool is selected
 	if module != "zfs" && module != "storage" {

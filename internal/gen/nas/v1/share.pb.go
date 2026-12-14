@@ -46,7 +46,6 @@ type CifsShare struct {
 	ForceCreateMode    string                 `protobuf:"bytes,19,opt,name=force_create_mode,json=forceCreateMode,proto3" json:"force_create_mode,omitempty"`
 	ForceDirectoryMode string                 `protobuf:"bytes,20,opt,name=force_directory_mode,json=forceDirectoryMode,proto3" json:"force_directory_mode,omitempty"`
 	ShadowCopy         bool                   `protobuf:"varint,21,opt,name=shadow_copy,json=shadowCopy,proto3" json:"shadow_copy,omitempty"`
-	TimeMachine        bool                   `protobuf:"varint,22,opt,name=time_machine,json=timeMachine,proto3" json:"time_machine,omitempty"`
 	RecycleBin         bool                   `protobuf:"varint,23,opt,name=recycle_bin,json=recycleBin,proto3" json:"recycle_bin,omitempty"`
 	unknownFields      protoimpl.UnknownFields
 	sizeCache          protoimpl.SizeCache
@@ -225,13 +224,6 @@ func (x *CifsShare) GetForceDirectoryMode() string {
 func (x *CifsShare) GetShadowCopy() bool {
 	if x != nil {
 		return x.ShadowCopy
-	}
-	return false
-}
-
-func (x *CifsShare) GetTimeMachine() bool {
-	if x != nil {
-		return x.TimeMachine
 	}
 	return false
 }
@@ -1175,7 +1167,7 @@ var File_nas_v1_share_proto protoreflect.FileDescriptor
 
 const file_nas_v1_share_proto_rawDesc = "" +
 	"\n" +
-	"\x12nas/v1/share.proto\x12\x06nas.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\"\xce\x06\n" +
+	"\x12nas/v1/share.proto\x12\x06nas.v1\x1a\x1fgoogle/api/field_behavior.proto\x1a\x19google/api/resource.proto\x1a google/protobuf/field_mask.proto\"\xbf\x06\n" +
 	"\tCifsShare\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12#\n" +
 	"\n" +
@@ -1208,12 +1200,11 @@ const file_nas_v1_share_proto_rawDesc = "" +
 	"\x11force_create_mode\x18\x13 \x01(\tR\x0fforceCreateMode\x120\n" +
 	"\x14force_directory_mode\x18\x14 \x01(\tR\x12forceDirectoryMode\x12\x1f\n" +
 	"\vshadow_copy\x18\x15 \x01(\bR\n" +
-	"shadowCopy\x12!\n" +
-	"\ftime_machine\x18\x16 \x01(\bR\vtimeMachine\x12\x1f\n" +
+	"shadowCopy\x12\x1f\n" +
 	"\vrecycle_bin\x18\x17 \x01(\bR\n" +
 	"recycleBin:M\xeaAJ\n" +
 	"\x18nas.sigxcpu.io/CifsShare\x12\x17cifsShares/{cifs_share}*\n" +
-	"cifsShares2\tcifsShare\"\xbc\x03\n" +
+	"cifsShares2\tcifsShareJ\x04\b\x16\x10\x17R\ftime_machine\"\xbc\x03\n" +
 	"\x10CifsGlobalConfig\x12\x18\n" +
 	"\x04name\x18\x01 \x01(\tB\x04\xe2A\x01\bR\x04name\x12\x1c\n" +
 	"\tworkgroup\x18\x02 \x01(\tR\tworkgroup\x12#\n" +

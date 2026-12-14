@@ -39,6 +39,11 @@ func (s *ShareService) UpdateCifsShare(ctx context.Context, share domain.CifsSha
 	if err := domain.ValidateResourceID(share.ID, "cifs_share"); err != nil {
 		return nil, err
 	}
+	if len(fields) == 0 && share.Path != "" {
+		if err := share.Validate(); err != nil {
+			return nil, err
+		}
+	}
 	return s.cifs.UpdateShare(ctx, share, fields)
 }
 
@@ -79,6 +84,11 @@ func (s *ShareService) CreateWebdavShare(ctx context.Context, share domain.Webda
 func (s *ShareService) UpdateWebdavShare(ctx context.Context, share domain.WebdavShare, fields []string) (*domain.WebdavShare, error) {
 	if err := domain.ValidateResourceID(share.ID, "webdav_share"); err != nil {
 		return nil, err
+	}
+	if len(fields) == 0 && share.Path != "" {
+		if err := share.Validate(); err != nil {
+			return nil, err
+		}
 	}
 	return s.webdav.UpdateShare(ctx, share, fields)
 }

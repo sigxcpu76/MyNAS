@@ -57,8 +57,8 @@ func TestCifsAdapter_LifecycleAndSync(t *testing.T) {
 		DirectoryMask:      "0775",
 		ForceCreateMode:    "0664",
 		ForceDirectoryMode: "0775",
+		GuestAccount:       "smbguest",
 		ShadowCopy:         true,
-		TimeMachine:        true,
 		RecycleBin:         true,
 		Enabled:            true,
 	}
@@ -96,8 +96,14 @@ func TestCifsAdapter_LifecycleAndSync(t *testing.T) {
 	if !strings.Contains(confStr, "vfs objects = catia fruit streams_xattr shadow_copy2 recycle") {
 		t.Errorf("expected vfs objects in config, got:\n%s", confStr)
 	}
-	if !strings.Contains(confStr, "fruit:time machine = yes") {
-		t.Errorf("expected fruit:time machine = yes")
+	if !strings.Contains(confStr, "fruit:time machine = no") {
+		t.Errorf("expected fruit:time machine = no")
+	}
+	if strings.Contains(confStr, "fruit:time machine = yes") {
+		t.Errorf("Time Machine must be completely disabled")
+	}
+	if !strings.Contains(confStr, "guest account = smbguest") {
+		t.Errorf("expected per-share guest account = smbguest in config")
 	}
 	if !strings.Contains(confStr, "shadow:snapdir = .zfs/snapshot") {
 		t.Errorf("expected shadow:snapdir in config")
@@ -125,8 +131,11 @@ func TestCifsAdapter_LifecycleAndSync(t *testing.T) {
 	if reloadedShare.Browseable != false {
 		t.Errorf("expected Browseable = false, got %v", reloadedShare.Browseable)
 	}
-	if !reloadedShare.ShadowCopy || !reloadedShare.TimeMachine || !reloadedShare.RecycleBin {
+	if !reloadedShare.ShadowCopy || !reloadedShare.RecycleBin {
 		t.Errorf("expected VFS flags preserved on reload")
+	}
+	if reloadedShare.GuestAccount != "smbguest" {
+		t.Errorf("expected GuestAccount smbguest preserved on reload, got %q", reloadedShare.GuestAccount)
 	}
 
 	// 6. Test updating share with update mask to clear fields
@@ -148,5 +157,31 @@ func TestCifsAdapter_LifecycleAndSync(t *testing.T) {
 	}
 	if strings.Contains(string(confBytes2), "valid users =") {
 		t.Errorf("expected 'valid users =' omitted after clearing validUsers and validGroups, got:\n%s", string(confBytes2))
+	}
+
+	// 7. Disabled share and WSDDEnabled=false + partial global update mask must persist across restart
+	if _, err := adapter2.UpdateShare(ctx, domain.CifsShare{ID: "media", Enabled: false}, []string{"enabled"}); err != nil {
+		t.Fatalf("disable share: %v", err)
+	}
+	if _, err := adapter2.UpdateGlobalConfig(ctx, domain.CifsGlobalConfig{WSDDEnabled: false}, []string{"wsdd_enabled"}); err != nil {
+		t.Fatalf("update wsdd_enabled: %v", err)
+	}
+	if _, err := adapter2.UpdateGlobalConfig(ctx, domain.CifsGlobalConfig{Workgroup: "LAB2"}, []string{"workgroup"}); err != nil {
+		t.Fatalf("partial update workgroup: %v", err)
+	}
+	adapter3 := NewCifsAdapter(tempDir)
+	cfg3, err := adapter3.GetGlobalConfig(ctx)
+	if err != nil {
+		t.Fatalf("GetGlobalConfig adapter3: %v", err)
+	}
+	if cfg3.WSDDEnabled != false || !cfg3.FruitAAPL || cfg3.Workgroup != "LAB2" {
+		t.Fatalf("unexpected persisted global config after partial mask updates: %+v", cfg3)
+	}
+	disabledReloaded, err := adapter3.GetShare(ctx, "media")
+	if err != nil {
+		t.Fatalf("disabled CIFS share lost after restart: %v", err)
+	}
+	if disabledReloaded.Enabled {
+		t.Fatalf("expected disabled share to remain disabled after restart")
 	}
 }

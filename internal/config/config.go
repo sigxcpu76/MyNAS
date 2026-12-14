@@ -177,6 +177,17 @@ func Load(explicitPath string) (*Config, string, error) {
 	return &cfg, resolvedPath, nil
 }
 
+// SetGlobal updates the active in-memory configuration (e.g. after CLI flag overrides).
+func SetGlobal(cfg *Config) {
+	if cfg == nil {
+		return
+	}
+	globalMu.Lock()
+	cp := *cfg
+	globalCfg = &cp
+	globalMu.Unlock()
+}
+
 // GetGlobal returns active configuration.
 func GetGlobal() *Config {
 	globalMu.RLock()

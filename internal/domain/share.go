@@ -2,6 +2,7 @@ package domain
 
 import (
 	"fmt"
+	"path/filepath"
 	"strings"
 )
 
@@ -27,7 +28,6 @@ type CifsShare struct {
 	ForceCreateMode    string
 	ForceDirectoryMode string
 	ShadowCopy         bool
-	TimeMachine        bool
 	RecycleBin         bool
 }
 
@@ -57,13 +57,31 @@ func DefaultCifsGlobalConfig() CifsGlobalConfig {
 	}
 }
 
+func validateShareFilesystemPath(rawPath string) (string, error) {
+	if strings.ContainsRune(rawPath, '\x00') || !strings.HasPrefix(rawPath, "/") {
+		return "", fmt.Errorf("%w: path %q must be an absolute filesystem path", ErrInvalidArgument, rawPath)
+	}
+	for _, seg := range strings.Split(rawPath, "/") {
+		if seg == ".." {
+			return "", fmt.Errorf("%w: path %q must not contain parent directory traversal", ErrInvalidArgument, rawPath)
+		}
+	}
+	cleaned := filepath.Clean(rawPath)
+	if cleaned == "/" {
+		return "", fmt.Errorf("%w: path %q cannot share the root filesystem", ErrInvalidArgument, rawPath)
+	}
+	return cleaned, nil
+}
+
 func (s *CifsShare) Validate() error {
 	if err := ValidateResourceID(s.ID, "cifs_share_id"); err != nil {
 		return err
 	}
-	if !strings.HasPrefix(s.Path, "/") {
-		return fmt.Errorf("%w: path %q must be an absolute filesystem path", ErrInvalidArgument, s.Path)
+	cleanedPath, err := validateShareFilesystemPath(s.Path)
+	if err != nil {
+		return err
 	}
+	s.Path = cleanedPath
 	if s.CreateMask == "" {
 		s.CreateMask = "0664"
 	}
@@ -95,9 +113,14 @@ func (s *WebdavShare) Validate() error {
 	if err := ValidateResourceID(s.ID, "webdav_share_id"); err != nil {
 		return err
 	}
-	if !strings.HasPrefix(s.Path, "/") {
-		return fmt.Errorf("%w: path %q must be an absolute filesystem path", ErrInvalidArgument, s.Path)
+	if strings.EqualFold(s.ID, "dav") {
+		return fmt.Errorf("%w: webdav_share_id %q is reserved", ErrInvalidArgument, s.ID)
 	}
+	cleanedPath, err := validateShareFilesystemPath(s.Path)
+	if err != nil {
+		return err
+	}
+	s.Path = cleanedPath
 	s.URLPrefix = "/dav/" + s.ID
 	return nil
 }

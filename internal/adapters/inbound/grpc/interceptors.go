@@ -9,6 +9,7 @@ import (
 	"google.golang.org/grpc"
 	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/peer"
 	"google.golang.org/grpc/status"
 	"google.golang.org/protobuf/proto"
 	"google.golang.org/protobuf/reflect/protoreflect"
@@ -33,6 +34,8 @@ var nonAdminMethods = map[string]bool{
 	nasv1.NasService_UpdateUserPreferences_FullMethodName: true,
 	nasv1.NasService_ListCifsShares_FullMethodName:        true,
 	nasv1.NasService_GetCifsShare_FullMethodName:          true,
+	nasv1.NasService_ListWebdavShares_FullMethodName:      true,
+	nasv1.NasService_GetWebdavShare_FullMethodName:        true,
 }
 
 type callerKey struct{}
@@ -91,7 +94,28 @@ func (s *authedStream) RecvMsg(m any) error {
 	return nil
 }
 
+func extractGRPCClientIP(ctx context.Context) string {
+	if md, ok := metadata.FromIncomingContext(ctx); ok {
+		if xff := md.Get("x-forwarded-for"); len(xff) > 0 {
+			lastHeader := xff[len(xff)-1]
+			parts := strings.Split(lastHeader, ",")
+			if ip := domain.NormalizeClientIP(parts[len(parts)-1]); ip != "" && ip != "bufconn" {
+				return ip
+			}
+		}
+	}
+	if p, ok := peer.FromContext(ctx); ok && p.Addr != nil {
+		if ip := domain.NormalizeClientIP(p.Addr.String()); ip != "" && ip != "bufconn" {
+			return ip
+		}
+	}
+	return ""
+}
+
 func authenticate(ctx context.Context, verifier TokenVerifier, method string) (context.Context, error) {
+	if clientIP := extractGRPCClientIP(ctx); clientIP != "" {
+		ctx = domain.WithClientIP(ctx, clientIP)
+	}
 	if publicMethods[method] {
 		return ctx, nil
 	}

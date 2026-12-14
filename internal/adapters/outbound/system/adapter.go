@@ -40,13 +40,19 @@ func NewAdapter(zfsPort ports.ZfsEnginePort, prereqChecker ports.PrerequisiteChe
 	// Pre-populate initial cached config so first calls return immediately without disk scan latency
 	enabledModules := []string{"zfs"}
 	if cfg.System.MainPool != "" {
-		enabledModules = append(enabledModules, "kvm", "docker", "lxc", "cifs", "webdav")
+		for _, mod := range []string{"kvm", "docker", "lxc", "cifs", "webdav"} {
+			if ok, _ := prereqChecker.IsModuleEnabled(mod); ok {
+				enabledModules = append(enabledModules, mod)
+			}
+		}
 	}
 	a.cachedConfig = &domain.SystemConfig{
 		MainPool:       cfg.System.MainPool,
 		ConfigFilePath: config.GetConfigPath(),
 		AutoDiscover:   cfg.System.AutoDiscover,
 		EnabledModules: enabledModules,
+		WebdavPort:     int32(cfg.Server.WebdavPort),
+		HttpsPort:      int32(cfg.Server.HTTPSPort),
 	}
 	a.cachedTime = time.Now()
 
@@ -111,6 +117,8 @@ func (a *Adapter) GetConfig(ctx context.Context) (*domain.SystemConfig, error) {
 		ConfigFilePath:   config.GetConfigPath(),
 		AutoDiscover:     cfg.System.AutoDiscover,
 		DiscoveredPools:  discovered,
+		WebdavPort:       int32(cfg.Server.WebdavPort),
+		HttpsPort:        int32(cfg.Server.HTTPSPort),
 	}
 
 	a.cachedConfig = result

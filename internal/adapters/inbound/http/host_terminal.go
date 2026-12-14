@@ -147,6 +147,10 @@ func (g *Gateway) handleHostTerminalWebSocket(ws *websocket.Conn) {
 		_, _ = ws.Write([]byte("Authentication required\r\n"))
 		return
 	}
+	if !caller.IsAdmin {
+		_, _ = ws.Write([]byte("Administrator privileges required\r\n"))
+		return
+	}
 
 	passwdPath := g.passwdPath
 	if passwdPath == "" {
@@ -164,6 +168,10 @@ func (g *Gateway) handleHostTerminalWebSocket(ws *websocket.Conn) {
 	}
 
 	shell := passwdUser.Shell
+	if strings.HasSuffix(shell, "/nologin") || strings.HasSuffix(shell, "/false") {
+		_, _ = ws.Write([]byte(fmt.Sprintf("Interactive shell disabled for user %s (%s)\r\n", caller.Username, shell)))
+		return
+	}
 	if _, err := exec.LookPath(shell); err != nil {
 		_, _ = ws.Write([]byte(fmt.Sprintf("User shell %q not found or not executable: %v\r\n", shell, err)))
 		return

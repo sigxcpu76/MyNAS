@@ -2981,7 +2981,6 @@ func (s *Server) CreateCifsShare(ctx context.Context, req *nasv1.CreateCifsShare
 		ForceCreateMode:    in.GetForceCreateMode(),
 		ForceDirectoryMode: in.GetForceDirectoryMode(),
 		ShadowCopy:         in.GetShadowCopy(),
-		TimeMachine:        in.GetTimeMachine(),
 		RecycleBin:         in.GetRecycleBin(),
 	})
 	if err != nil {
@@ -3020,7 +3019,6 @@ func (s *Server) UpdateCifsShare(ctx context.Context, req *nasv1.UpdateCifsShare
 		ForceCreateMode:    in.GetForceCreateMode(),
 		ForceDirectoryMode: in.GetForceDirectoryMode(),
 		ShadowCopy:         in.GetShadowCopy(),
-		TimeMachine:        in.GetTimeMachine(),
 		RecycleBin:         in.GetRecycleBin(),
 	}, req.GetUpdateMask().GetPaths())
 	if err != nil {
@@ -3079,10 +3077,58 @@ func (s *Server) UpdateCifsGlobalConfig(ctx context.Context, req *nasv1.UpdateCi
 	return toProtoCifsGlobal(*cfg), nil
 }
 
+func isCallerAuthorizedForWebdavShare(caller *domain.User, sh domain.WebdavShare) bool {
+	if caller == nil {
+		return false
+	}
+	if caller.IsAdmin {
+		return true
+	}
+	if len(sh.AllowedUsers) == 0 && len(sh.AllowedGroups) == 0 {
+		return true
+	}
+	for _, u := range sh.AllowedUsers {
+		if u == caller.Username {
+			return true
+		}
+	}
+	for _, g := range sh.AllowedGroups {
+		grp := strings.TrimPrefix(g, "@")
+		if grp == caller.PrimaryGroup {
+			return true
+		}
+		for _, sg := range caller.SupplementaryGroups {
+			if grp == sg {
+				return true
+			}
+		}
+	}
+	return false
+}
+
+func redactWebdavShareForNonAdmin(sh domain.WebdavShare) domain.WebdavShare {
+	sh.Path = ""
+	sh.AllowedUsers = nil
+	sh.AllowedGroups = nil
+	return sh
+}
+
 func (s *Server) ListWebdavShares(ctx context.Context, req *nasv1.ListWebdavSharesRequest) (*nasv1.ListWebdavSharesResponse, error) {
+	if err := s.prereq.RequireModule("webdav"); err != nil {
+		return nil, ToGRPCError(err)
+	}
 	items, err := s.share.ListWebdavShares(ctx)
 	if err != nil {
 		return nil, ToGRPCError(err)
+	}
+	if caller := s.authenticateCaller(ctx); caller != nil && !caller.IsAdmin {
+		filtered := make([]domain.WebdavShare, 0, len(items))
+		for _, sh := range items {
+			if sh.Enabled && isCallerAuthorizedForWebdavShare(caller, sh) {
+				filtered = append(filtered, redactWebdavShareForNonAdmin(sh))
+			}
+		}
+		items = filtered
 	}
 	sort.Slice(items, func(i, j int) bool { return items[i].ID < items[j].ID })
 	paged, nextToken, total, err := PaginateSlice(items, req.GetPageSize(), req.GetPageToken())
@@ -3101,6 +3147,9 @@ func (s *Server) ListWebdavShares(ctx context.Context, req *nasv1.ListWebdavShar
 }
 
 func (s *Server) GetWebdavShare(ctx context.Context, req *nasv1.GetWebdavShareRequest) (*nasv1.WebdavShare, error) {
+	if err := s.prereq.RequireModule("webdav"); err != nil {
+		return nil, ToGRPCError(err)
+	}
 	id, err := ParseSingleResourceID(patternWebdavShare, req.GetName())
 	if err != nil {
 		return nil, err
@@ -3109,10 +3158,20 @@ func (s *Server) GetWebdavShare(ctx context.Context, req *nasv1.GetWebdavShareRe
 	if err != nil {
 		return nil, ToGRPCError(err)
 	}
+	if caller := s.authenticateCaller(ctx); caller != nil && !caller.IsAdmin {
+		if !sh.Enabled || !isCallerAuthorizedForWebdavShare(caller, *sh) {
+			return nil, ToGRPCError(domain.ErrNotFound)
+		}
+		redacted := redactWebdavShareForNonAdmin(*sh)
+		return toProtoWebdav(redacted), nil
+	}
 	return toProtoWebdav(*sh), nil
 }
 
 func (s *Server) CreateWebdavShare(ctx context.Context, req *nasv1.CreateWebdavShareRequest) (*nasv1.WebdavShare, error) {
+	if err := s.prereq.RequireModule("webdav"); err != nil {
+		return nil, ToGRPCError(err)
+	}
 	id := req.GetWebdavShareId()
 	in := req.GetWebdavShare()
 	if id == "" && in != nil {
@@ -3134,6 +3193,9 @@ func (s *Server) CreateWebdavShare(ctx context.Context, req *nasv1.CreateWebdavS
 }
 
 func (s *Server) UpdateWebdavShare(ctx context.Context, req *nasv1.UpdateWebdavShareRequest) (*nasv1.WebdavShare, error) {
+	if err := s.prereq.RequireModule("webdav"); err != nil {
+		return nil, ToGRPCError(err)
+	}
 	in := req.GetWebdavShare()
 	id, err := ParseSingleResourceID(patternWebdavShare, in.GetName())
 	if err != nil {
@@ -3155,6 +3217,9 @@ func (s *Server) UpdateWebdavShare(ctx context.Context, req *nasv1.UpdateWebdavS
 }
 
 func (s *Server) DeleteWebdavShare(ctx context.Context, req *nasv1.DeleteWebdavShareRequest) (*emptypb.Empty, error) {
+	if err := s.prereq.RequireModule("webdav"); err != nil {
+		return nil, ToGRPCError(err)
+	}
 	id, err := ParseSingleResourceID(patternWebdavShare, req.GetName())
 	if err != nil {
 		return nil, err
@@ -3391,6 +3456,8 @@ func toProtoSystemConfig(c *domain.SystemConfig) *nasv1.SystemConfig {
 		ConfigFilePath:   c.ConfigFilePath,
 		AutoDiscover:     c.AutoDiscover,
 		DiscoveredPools:  pools,
+		WebdavPort:       c.WebdavPort,
+		HttpsPort:        c.HttpsPort,
 	}
 }
 
@@ -4034,7 +4101,6 @@ func toProtoCifs(s domain.CifsShare) *nasv1.CifsShare {
 		ForceCreateMode:    s.ForceCreateMode,
 		ForceDirectoryMode: s.ForceDirectoryMode,
 		ShadowCopy:         s.ShadowCopy,
-		TimeMachine:        s.TimeMachine,
 		RecycleBin:         s.RecycleBin,
 	}
 }

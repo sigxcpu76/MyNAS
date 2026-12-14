@@ -263,16 +263,43 @@ func TestGatewayEnforcesAdminRBAC(t *testing.T) {
 
 	client := &http.Client{Transport: &bearerTransport{token: loginData.AccessToken, base: srv.Client().Transport}}
 
-	// Allowed for non-admin: /v1/auth:me and /v1/cifsShares
-	for _, path := range []string{"/v1/auth:me", "/v1/cifsShares"} {
+	// Allowed for non-admin: /v1/auth:me, /v1/cifsShares, and /v1/webdavShares (filtered & redacted)
+	_, _ = webdavAdapter.CreateShare(ctx, domain.WebdavShare{
+		ID:           "alice-dav",
+		Path:         t.TempDir(),
+		AllowedUsers: []string{"alice"},
+		Enabled:      true,
+	})
+	_, _ = webdavAdapter.CreateShare(ctx, domain.WebdavShare{
+		ID:           "admin-only-dav",
+		Path:         t.TempDir(),
+		AllowedUsers: []string{"root"},
+		Enabled:      true,
+	})
+	for _, path := range []string{"/v1/auth:me", "/v1/cifsShares", "/v1/webdavShares"} {
 		r, err := client.Get(srv.URL + path)
 		if err != nil {
 			t.Fatalf("GET %s: %v", path, err)
 		}
+		var bodyBytes = make([]byte, 4096)
+		n, _ := r.Body.Read(bodyBytes)
 		_ = r.Body.Close()
 		if r.StatusCode != http.StatusOK {
 			t.Errorf("non-admin GET %s: expected 200, got %d", path, r.StatusCode)
 		}
+		if path == "/v1/webdavShares" {
+			s := string(bodyBytes[:n])
+			if !strings.Contains(s, "alice-dav") || strings.Contains(s, "admin-only-dav") {
+				t.Errorf("unexpected non-admin webdavShares filtering: %s", s)
+			}
+		}
+	}
+
+	// Non-admin must NOT be allowed to open /ws/host/terminal
+	hostWsURL := "ws" + strings.TrimPrefix(srv.URL, "http") + "/ws/host/terminal?access_token=" + loginData.AccessToken
+	if conn, err := websocket.Dial(hostWsURL, "", srv.URL); err == nil {
+		conn.Close()
+		t.Errorf("non-admin unexpectedly connected to /ws/host/terminal")
 	}
 
 	// Forbidden for non-admin: admin-only gRPC and HTTP endpoints

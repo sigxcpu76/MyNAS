@@ -17,9 +17,10 @@ import (
 )
 
 const (
-	loginMaxFailures   = 5
-	loginFailureWindow = 5 * time.Minute
-	loginBlockDuration = 1 * time.Minute
+	loginMaxFailures       = 5
+	loginFailureWindow     = 5 * time.Minute
+	loginBlockDuration     = 1 * time.Minute
+	loginMaxTrackedBuckets = 4096
 )
 
 type loginAttemptState struct {
@@ -60,26 +61,27 @@ type jwtClaims struct {
 	Iat     int64  `json:"iat"`
 }
 
-// AuthenticateUser validates credentials with per-username brute-force rate limiting
-// and rejects locked accounts.
+// AuthenticateUser validates credentials with per-(clientIP, username) brute-force
+// rate limiting and rejects locked accounts.
 func (s *IdentityService) AuthenticateUser(ctx context.Context, username, password string) (*domain.User, error) {
 	cleanUser := strings.TrimSpace(username)
 	if cleanUser == "" || password == "" {
 		return nil, fmt.Errorf("%w: username and password are required", domain.ErrInvalidArgument)
 	}
-	if err := s.checkLoginRateLimit(cleanUser); err != nil {
+	bucketKey := domain.ClientIPFromContext(ctx) + "|" + cleanUser
+	if err := s.checkLoginRateLimit(bucketKey); err != nil {
 		return nil, err
 	}
 	user, err := s.identity.Authenticate(ctx, username, password)
 	if err != nil {
-		s.recordLoginFailure(cleanUser)
+		s.recordLoginFailure(bucketKey)
 		return nil, err
 	}
 	if user.Locked {
-		s.recordLoginFailure(cleanUser)
+		s.recordLoginFailure(bucketKey)
 		return nil, fmt.Errorf("%w: account is locked", domain.ErrUnauthorized)
 	}
-	s.clearLoginFailures(cleanUser)
+	s.clearLoginFailures(bucketKey)
 	return user, nil
 }
 
@@ -156,17 +158,42 @@ func (s *IdentityService) checkLoginRateLimit(username string) error {
 	return nil
 }
 
-func (s *IdentityService) recordLoginFailure(username string) {
+func (s *IdentityService) evictLoginBucketsLocked(now time.Time) {
+	for k, st := range s.loginAttempts {
+		if now.Sub(st.windowStart) > loginFailureWindow && (st.blockedUntil.IsZero() || now.After(st.blockedUntil)) {
+			delete(s.loginAttempts, k)
+		}
+	}
+	if len(s.loginAttempts) < loginMaxTrackedBuckets {
+		return
+	}
+	var oldestKey string
+	var oldestTime time.Time
+	for k, st := range s.loginAttempts {
+		if oldestKey == "" || st.windowStart.Before(oldestTime) {
+			oldestKey = k
+			oldestTime = st.windowStart
+		}
+	}
+	if oldestKey != "" {
+		delete(s.loginAttempts, oldestKey)
+	}
+}
+
+func (s *IdentityService) recordLoginFailure(bucketKey string) {
 	s.loginMu.Lock()
 	defer s.loginMu.Unlock()
 	if s.loginAttempts == nil {
 		s.loginAttempts = make(map[string]*loginAttemptState)
 	}
 	now := time.Now()
-	st, ok := s.loginAttempts[username]
+	st, ok := s.loginAttempts[bucketKey]
 	if !ok || now.Sub(st.windowStart) > loginFailureWindow {
+		if !ok && len(s.loginAttempts) >= loginMaxTrackedBuckets {
+			s.evictLoginBucketsLocked(now)
+		}
 		st = &loginAttemptState{windowStart: now}
-		s.loginAttempts[username] = st
+		s.loginAttempts[bucketKey] = st
 	}
 	st.failures++
 	if st.failures >= loginMaxFailures {
