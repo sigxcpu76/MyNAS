@@ -26,7 +26,7 @@ var File_nas_v1_service_proto protoreflect.FileDescriptor
 
 const file_nas_v1_service_proto_rawDesc = "" +
 	"\n" +
-	"\x14nas/v1/service.proto\x12\x06nas.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x11nas/v1/auth.proto\x1a\x14nas/v1/catalog.proto\x1a\x11nas/v1/cron.proto\x1a\x11nas/v1/disk.proto\x1a\x13nas/v1/docker.proto\x1a\x17nas/v1/filesystem.proto\x1a\x10nas/v1/kvm.proto\x1a\x10nas/v1/lxc.proto\x1a\x19nas/v1/prerequisite.proto\x1a\x12nas/v1/share.proto\x1a\x13nas/v1/system.proto\x1a\x11nas/v1/user.proto\x1a\x10nas/v1/zfs.proto2Ј\x01\n" +
+	"\x14nas/v1/service.proto\x12\x06nas.v1\x1a\x1cgoogle/api/annotations.proto\x1a\x17google/api/client.proto\x1a\x1bgoogle/protobuf/empty.proto\x1a\x11nas/v1/auth.proto\x1a\x13nas/v1/backup.proto\x1a\x14nas/v1/catalog.proto\x1a\x11nas/v1/cron.proto\x1a\x11nas/v1/disk.proto\x1a\x13nas/v1/docker.proto\x1a\x17nas/v1/filesystem.proto\x1a\x10nas/v1/kvm.proto\x1a\x10nas/v1/lxc.proto\x1a\x19nas/v1/prerequisite.proto\x1a\x12nas/v1/share.proto\x1a\x13nas/v1/system.proto\x1a\x11nas/v1/user.proto\x1a\x10nas/v1/zfs.proto2Ǒ\x01\n" +
 	"\n" +
 	"NasService\x12O\n" +
 	"\x05Login\x12\x14.nas.v1.LoginRequest\x1a\x15.nas.v1.LoginResponse\"\x19\x82\xd3\xe4\x93\x02\x13:\x01*\"\x0e/v1/auth:login\x12R\n" +
@@ -181,7 +181,16 @@ const file_nas_v1_service_proto_rawDesc = "" +
 	"\rDeleteCronJob\x12\x1c.nas.v1.DeleteCronJobRequest\x1a\x16.google.protobuf.Empty\"$\xdaA\x04name\x82\xd3\xe4\x93\x02\x17*\x15/v1/{name=cronJobs/*}\x12h\n" +
 	"\n" +
 	"RunCronJob\x12\x19.nas.v1.RunCronJobRequest\x1a\x12.nas.v1.CronJobRun\"+\xdaA\x04name\x82\xd3\xe4\x93\x02\x1e:\x01*\"\x19/v1/{name=cronJobs/*}:run\x12z\n" +
-	"\x0eGetCronJobLogs\x12\x1d.nas.v1.GetCronJobLogsRequest\x1a\x1e.nas.v1.GetCronJobLogsResponse\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/{name=cronJobs/*}:logsB2Z0github.com/sigxcpu/nas/internal/gen/nas/v1;nasv1b\x06proto3"
+	"\x0eGetCronJobLogs\x12\x1d.nas.v1.GetCronJobLogsRequest\x1a\x1e.nas.v1.GetCronJobLogsResponse\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/{name=cronJobs/*}:logs\x12s\n" +
+	"\x11ListConfigBackups\x12 .nas.v1.ListConfigBackupsRequest\x1a!.nas.v1.ListConfigBackupsResponse\"\x19\x82\xd3\xe4\x93\x02\x13\x12\x11/v1/configBackups\x12r\n" +
+	"\x0fGetConfigBackup\x12\x1e.nas.v1.GetConfigBackupRequest\x1a\x14.nas.v1.ConfigBackup\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/{name=configBackups/*}\x12k\n" +
+	"\x12CreateConfigBackup\x12!.nas.v1.CreateConfigBackupRequest\x1a\x14.nas.v1.ConfigBackup\"\x1c\x82\xd3\xe4\x93\x02\x16:\x01*\"\x11/v1/configBackups\x12z\n" +
+	"\x12DeleteConfigBackup\x12!.nas.v1.DeleteConfigBackupRequest\x1a\x16.google.protobuf.Empty\")\xdaA\x04name\x82\xd3\xe4\x93\x02\x1c*\x1a/v1/{name=configBackups/*}\x12\x95\x01\n" +
+	"\x14DownloadConfigBackup\x12#.nas.v1.DownloadConfigBackupRequest\x1a$.nas.v1.DownloadConfigBackupResponse\"2\xdaA\x04name\x82\xd3\xe4\x93\x02%\x12#/v1/{name=configBackups/*}:download\x12t\n" +
+	"\x11PlanConfigRestore\x12 .nas.v1.PlanConfigRestoreRequest\x1a\x13.nas.v1.RestorePlan\"(\x82\xd3\xe4\x93\x02\":\x01*\"\x1d/v1/configBackups:planRestore\x12\x86\x01\n" +
+	"\x12ApplyConfigRestore\x12!.nas.v1.ApplyConfigRestoreRequest\x1a\".nas.v1.ApplyConfigRestoreResponse\")\x82\xd3\xe4\x93\x02#:\x01*\"\x1e/v1/configBackups:applyRestore\x12q\n" +
+	"\x11GetBackupSchedule\x12 .nas.v1.GetBackupScheduleRequest\x1a\x16.nas.v1.BackupSchedule\"\"\x82\xd3\xe4\x93\x02\x1c\x12\x1a/v1/configBackups:schedule\x12\x98\x01\n" +
+	"\x14UpdateBackupSchedule\x12#.nas.v1.UpdateBackupScheduleRequest\x1a\x16.nas.v1.BackupSchedule\"C\xdaA\x14schedule,update_mask\x82\xd3\xe4\x93\x02&:\bschedule2\x1a/v1/configBackups:scheduleB2Z0github.com/sigxcpu/nas/internal/gen/nas/v1;nasv1b\x06proto3"
 
 var file_nas_v1_service_proto_goTypes = []any{
 	(*LoginRequest)(nil),                          // 0: nas.v1.LoginRequest
@@ -321,71 +330,86 @@ var file_nas_v1_service_proto_goTypes = []any{
 	(*DeleteCronJobRequest)(nil),                  // 134: nas.v1.DeleteCronJobRequest
 	(*RunCronJobRequest)(nil),                     // 135: nas.v1.RunCronJobRequest
 	(*GetCronJobLogsRequest)(nil),                 // 136: nas.v1.GetCronJobLogsRequest
-	(*LoginResponse)(nil),                         // 137: nas.v1.LoginResponse
-	(*User)(nil),                                  // 138: nas.v1.User
-	(*UserPreferences)(nil),                       // 139: nas.v1.UserPreferences
-	(*SystemConfig)(nil),                          // 140: nas.v1.SystemConfig
-	(*DiscoverPoolsResponse)(nil),                 // 141: nas.v1.DiscoverPoolsResponse
-	(*SystemTelemetry)(nil),                       // 142: nas.v1.SystemTelemetry
-	(*WatchResourceChange)(nil),                   // 143: nas.v1.WatchResourceChange
-	(*CheckSystemUpdateResponse)(nil),             // 144: nas.v1.CheckSystemUpdateResponse
-	(*ApplySystemUpdateResponse)(nil),             // 145: nas.v1.ApplySystemUpdateResponse
-	(*ListPrerequisitesResponse)(nil),             // 146: nas.v1.ListPrerequisitesResponse
-	(*Prerequisite)(nil),                          // 147: nas.v1.Prerequisite
-	(*CheckPrerequisitesResponse)(nil),            // 148: nas.v1.CheckPrerequisitesResponse
-	(*ListDisksResponse)(nil),                     // 149: nas.v1.ListDisksResponse
-	(*Disk)(nil),                                  // 150: nas.v1.Disk
-	(*ListZfsPoolsResponse)(nil),                  // 151: nas.v1.ListZfsPoolsResponse
-	(*ZfsPool)(nil),                               // 152: nas.v1.ZfsPool
-	(*emptypb.Empty)(nil),                         // 153: google.protobuf.Empty
-	(*ListZfsDatasetsResponse)(nil),               // 154: nas.v1.ListZfsDatasetsResponse
-	(*ZfsDataset)(nil),                            // 155: nas.v1.ZfsDataset
-	(*ListZfsVolumesResponse)(nil),                // 156: nas.v1.ListZfsVolumesResponse
-	(*ZfsVolume)(nil),                             // 157: nas.v1.ZfsVolume
-	(*ListVirtualMachinesResponse)(nil),           // 158: nas.v1.ListVirtualMachinesResponse
-	(*VirtualMachine)(nil),                        // 159: nas.v1.VirtualMachine
-	(*ListVirtualMachineSnapshotsResponse)(nil),   // 160: nas.v1.ListVirtualMachineSnapshotsResponse
-	(*VirtualMachineSnapshot)(nil),                // 161: nas.v1.VirtualMachineSnapshot
-	(*VirtualMachineConsoleSession)(nil),          // 162: nas.v1.VirtualMachineConsoleSession
-	(*WatchVirtualMachinesResponse)(nil),          // 163: nas.v1.WatchVirtualMachinesResponse
-	(*ListDockerContainersResponse)(nil),          // 164: nas.v1.ListDockerContainersResponse
-	(*DockerContainer)(nil),                       // 165: nas.v1.DockerContainer
-	(*GetDockerContainerLogsResponse)(nil),        // 166: nas.v1.GetDockerContainerLogsResponse
-	(*WatchDockerContainersResponse)(nil),         // 167: nas.v1.WatchDockerContainersResponse
-	(*ListDockerAppsResponse)(nil),                // 168: nas.v1.ListDockerAppsResponse
-	(*DockerApp)(nil),                             // 169: nas.v1.DockerApp
-	(*UpgradeDockerAppProgress)(nil),              // 170: nas.v1.UpgradeDockerAppProgress
-	(*GetDockerAppLogsResponse)(nil),              // 171: nas.v1.GetDockerAppLogsResponse
-	(*WatchDockerAppsResponse)(nil),               // 172: nas.v1.WatchDockerAppsResponse
-	(*ListDockerNetworksResponse)(nil),            // 173: nas.v1.ListDockerNetworksResponse
-	(*DockerConfig)(nil),                          // 174: nas.v1.DockerConfig
-	(*CheckHostPortResponse)(nil),                 // 175: nas.v1.CheckHostPortResponse
-	(*CheckHostPortsResponse)(nil),                // 176: nas.v1.CheckHostPortsResponse
-	(*ListDockerRegistriesResponse)(nil),          // 177: nas.v1.ListDockerRegistriesResponse
-	(*DockerRegistry)(nil),                        // 178: nas.v1.DockerRegistry
-	(*ListFileSystemDirectoriesResponse)(nil),     // 179: nas.v1.ListFileSystemDirectoriesResponse
-	(*ListLxcContainersResponse)(nil),             // 180: nas.v1.ListLxcContainersResponse
-	(*LxcContainer)(nil),                          // 181: nas.v1.LxcContainer
-	(*GetLxcContainerLogsResponse)(nil),           // 182: nas.v1.GetLxcContainerLogsResponse
-	(*WatchLxcContainersResponse)(nil),            // 183: nas.v1.WatchLxcContainersResponse
-	(*ListLxcCatalogItemsResponse)(nil),           // 184: nas.v1.ListLxcCatalogItemsResponse
-	(*LxcCatalogItem)(nil),                        // 185: nas.v1.LxcCatalogItem
-	(*SyncLxcCatalogResponse)(nil),                // 186: nas.v1.SyncLxcCatalogResponse
-	(*ListCifsSharesResponse)(nil),                // 187: nas.v1.ListCifsSharesResponse
-	(*CifsShare)(nil),                             // 188: nas.v1.CifsShare
-	(*CifsGlobalConfig)(nil),                      // 189: nas.v1.CifsGlobalConfig
-	(*ListWebdavSharesResponse)(nil),              // 190: nas.v1.ListWebdavSharesResponse
-	(*WebdavShare)(nil),                           // 191: nas.v1.WebdavShare
-	(*ListUsersResponse)(nil),                     // 192: nas.v1.ListUsersResponse
-	(*ListGroupsResponse)(nil),                    // 193: nas.v1.ListGroupsResponse
-	(*Group)(nil),                                 // 194: nas.v1.Group
-	(*ListCatalogAppsResponse)(nil),               // 195: nas.v1.ListCatalogAppsResponse
-	(*CatalogApp)(nil),                            // 196: nas.v1.CatalogApp
-	(*SyncCatalogResponse)(nil),                   // 197: nas.v1.SyncCatalogResponse
-	(*ListCronJobsResponse)(nil),                  // 198: nas.v1.ListCronJobsResponse
-	(*CronJob)(nil),                               // 199: nas.v1.CronJob
-	(*CronJobRun)(nil),                            // 200: nas.v1.CronJobRun
-	(*GetCronJobLogsResponse)(nil),                // 201: nas.v1.GetCronJobLogsResponse
+	(*ListConfigBackupsRequest)(nil),              // 137: nas.v1.ListConfigBackupsRequest
+	(*GetConfigBackupRequest)(nil),                // 138: nas.v1.GetConfigBackupRequest
+	(*CreateConfigBackupRequest)(nil),             // 139: nas.v1.CreateConfigBackupRequest
+	(*DeleteConfigBackupRequest)(nil),             // 140: nas.v1.DeleteConfigBackupRequest
+	(*DownloadConfigBackupRequest)(nil),           // 141: nas.v1.DownloadConfigBackupRequest
+	(*PlanConfigRestoreRequest)(nil),              // 142: nas.v1.PlanConfigRestoreRequest
+	(*ApplyConfigRestoreRequest)(nil),             // 143: nas.v1.ApplyConfigRestoreRequest
+	(*GetBackupScheduleRequest)(nil),              // 144: nas.v1.GetBackupScheduleRequest
+	(*UpdateBackupScheduleRequest)(nil),           // 145: nas.v1.UpdateBackupScheduleRequest
+	(*LoginResponse)(nil),                         // 146: nas.v1.LoginResponse
+	(*User)(nil),                                  // 147: nas.v1.User
+	(*UserPreferences)(nil),                       // 148: nas.v1.UserPreferences
+	(*SystemConfig)(nil),                          // 149: nas.v1.SystemConfig
+	(*DiscoverPoolsResponse)(nil),                 // 150: nas.v1.DiscoverPoolsResponse
+	(*SystemTelemetry)(nil),                       // 151: nas.v1.SystemTelemetry
+	(*WatchResourceChange)(nil),                   // 152: nas.v1.WatchResourceChange
+	(*CheckSystemUpdateResponse)(nil),             // 153: nas.v1.CheckSystemUpdateResponse
+	(*ApplySystemUpdateResponse)(nil),             // 154: nas.v1.ApplySystemUpdateResponse
+	(*ListPrerequisitesResponse)(nil),             // 155: nas.v1.ListPrerequisitesResponse
+	(*Prerequisite)(nil),                          // 156: nas.v1.Prerequisite
+	(*CheckPrerequisitesResponse)(nil),            // 157: nas.v1.CheckPrerequisitesResponse
+	(*ListDisksResponse)(nil),                     // 158: nas.v1.ListDisksResponse
+	(*Disk)(nil),                                  // 159: nas.v1.Disk
+	(*ListZfsPoolsResponse)(nil),                  // 160: nas.v1.ListZfsPoolsResponse
+	(*ZfsPool)(nil),                               // 161: nas.v1.ZfsPool
+	(*emptypb.Empty)(nil),                         // 162: google.protobuf.Empty
+	(*ListZfsDatasetsResponse)(nil),               // 163: nas.v1.ListZfsDatasetsResponse
+	(*ZfsDataset)(nil),                            // 164: nas.v1.ZfsDataset
+	(*ListZfsVolumesResponse)(nil),                // 165: nas.v1.ListZfsVolumesResponse
+	(*ZfsVolume)(nil),                             // 166: nas.v1.ZfsVolume
+	(*ListVirtualMachinesResponse)(nil),           // 167: nas.v1.ListVirtualMachinesResponse
+	(*VirtualMachine)(nil),                        // 168: nas.v1.VirtualMachine
+	(*ListVirtualMachineSnapshotsResponse)(nil),   // 169: nas.v1.ListVirtualMachineSnapshotsResponse
+	(*VirtualMachineSnapshot)(nil),                // 170: nas.v1.VirtualMachineSnapshot
+	(*VirtualMachineConsoleSession)(nil),          // 171: nas.v1.VirtualMachineConsoleSession
+	(*WatchVirtualMachinesResponse)(nil),          // 172: nas.v1.WatchVirtualMachinesResponse
+	(*ListDockerContainersResponse)(nil),          // 173: nas.v1.ListDockerContainersResponse
+	(*DockerContainer)(nil),                       // 174: nas.v1.DockerContainer
+	(*GetDockerContainerLogsResponse)(nil),        // 175: nas.v1.GetDockerContainerLogsResponse
+	(*WatchDockerContainersResponse)(nil),         // 176: nas.v1.WatchDockerContainersResponse
+	(*ListDockerAppsResponse)(nil),                // 177: nas.v1.ListDockerAppsResponse
+	(*DockerApp)(nil),                             // 178: nas.v1.DockerApp
+	(*UpgradeDockerAppProgress)(nil),              // 179: nas.v1.UpgradeDockerAppProgress
+	(*GetDockerAppLogsResponse)(nil),              // 180: nas.v1.GetDockerAppLogsResponse
+	(*WatchDockerAppsResponse)(nil),               // 181: nas.v1.WatchDockerAppsResponse
+	(*ListDockerNetworksResponse)(nil),            // 182: nas.v1.ListDockerNetworksResponse
+	(*DockerConfig)(nil),                          // 183: nas.v1.DockerConfig
+	(*CheckHostPortResponse)(nil),                 // 184: nas.v1.CheckHostPortResponse
+	(*CheckHostPortsResponse)(nil),                // 185: nas.v1.CheckHostPortsResponse
+	(*ListDockerRegistriesResponse)(nil),          // 186: nas.v1.ListDockerRegistriesResponse
+	(*DockerRegistry)(nil),                        // 187: nas.v1.DockerRegistry
+	(*ListFileSystemDirectoriesResponse)(nil),     // 188: nas.v1.ListFileSystemDirectoriesResponse
+	(*ListLxcContainersResponse)(nil),             // 189: nas.v1.ListLxcContainersResponse
+	(*LxcContainer)(nil),                          // 190: nas.v1.LxcContainer
+	(*GetLxcContainerLogsResponse)(nil),           // 191: nas.v1.GetLxcContainerLogsResponse
+	(*WatchLxcContainersResponse)(nil),            // 192: nas.v1.WatchLxcContainersResponse
+	(*ListLxcCatalogItemsResponse)(nil),           // 193: nas.v1.ListLxcCatalogItemsResponse
+	(*LxcCatalogItem)(nil),                        // 194: nas.v1.LxcCatalogItem
+	(*SyncLxcCatalogResponse)(nil),                // 195: nas.v1.SyncLxcCatalogResponse
+	(*ListCifsSharesResponse)(nil),                // 196: nas.v1.ListCifsSharesResponse
+	(*CifsShare)(nil),                             // 197: nas.v1.CifsShare
+	(*CifsGlobalConfig)(nil),                      // 198: nas.v1.CifsGlobalConfig
+	(*ListWebdavSharesResponse)(nil),              // 199: nas.v1.ListWebdavSharesResponse
+	(*WebdavShare)(nil),                           // 200: nas.v1.WebdavShare
+	(*ListUsersResponse)(nil),                     // 201: nas.v1.ListUsersResponse
+	(*ListGroupsResponse)(nil),                    // 202: nas.v1.ListGroupsResponse
+	(*Group)(nil),                                 // 203: nas.v1.Group
+	(*ListCatalogAppsResponse)(nil),               // 204: nas.v1.ListCatalogAppsResponse
+	(*CatalogApp)(nil),                            // 205: nas.v1.CatalogApp
+	(*SyncCatalogResponse)(nil),                   // 206: nas.v1.SyncCatalogResponse
+	(*ListCronJobsResponse)(nil),                  // 207: nas.v1.ListCronJobsResponse
+	(*CronJob)(nil),                               // 208: nas.v1.CronJob
+	(*CronJobRun)(nil),                            // 209: nas.v1.CronJobRun
+	(*GetCronJobLogsResponse)(nil),                // 210: nas.v1.GetCronJobLogsResponse
+	(*ListConfigBackupsResponse)(nil),             // 211: nas.v1.ListConfigBackupsResponse
+	(*ConfigBackup)(nil),                          // 212: nas.v1.ConfigBackup
+	(*DownloadConfigBackupResponse)(nil),          // 213: nas.v1.DownloadConfigBackupResponse
+	(*RestorePlan)(nil),                           // 214: nas.v1.RestorePlan
+	(*ApplyConfigRestoreResponse)(nil),            // 215: nas.v1.ApplyConfigRestoreResponse
+	(*BackupSchedule)(nil),                        // 216: nas.v1.BackupSchedule
 }
 var file_nas_v1_service_proto_depIdxs = []int32{
 	0,   // 0: nas.v1.NasService.Login:input_type -> nas.v1.LoginRequest
@@ -526,146 +550,164 @@ var file_nas_v1_service_proto_depIdxs = []int32{
 	134, // 135: nas.v1.NasService.DeleteCronJob:input_type -> nas.v1.DeleteCronJobRequest
 	135, // 136: nas.v1.NasService.RunCronJob:input_type -> nas.v1.RunCronJobRequest
 	136, // 137: nas.v1.NasService.GetCronJobLogs:input_type -> nas.v1.GetCronJobLogsRequest
-	137, // 138: nas.v1.NasService.Login:output_type -> nas.v1.LoginResponse
-	138, // 139: nas.v1.NasService.GetCurrentUser:output_type -> nas.v1.User
-	139, // 140: nas.v1.NasService.GetUserPreferences:output_type -> nas.v1.UserPreferences
-	139, // 141: nas.v1.NasService.UpdateUserPreferences:output_type -> nas.v1.UserPreferences
-	140, // 142: nas.v1.NasService.GetSystemConfig:output_type -> nas.v1.SystemConfig
-	140, // 143: nas.v1.NasService.UpdateSystemConfig:output_type -> nas.v1.SystemConfig
-	140, // 144: nas.v1.NasService.SelectMainPool:output_type -> nas.v1.SystemConfig
-	141, // 145: nas.v1.NasService.DiscoverPools:output_type -> nas.v1.DiscoverPoolsResponse
-	142, // 146: nas.v1.NasService.GetSystemTelemetry:output_type -> nas.v1.SystemTelemetry
-	142, // 147: nas.v1.NasService.StreamSystemTelemetry:output_type -> nas.v1.SystemTelemetry
-	143, // 148: nas.v1.NasService.WatchResources:output_type -> nas.v1.WatchResourceChange
-	144, // 149: nas.v1.NasService.CheckSystemUpdate:output_type -> nas.v1.CheckSystemUpdateResponse
-	145, // 150: nas.v1.NasService.ApplySystemUpdate:output_type -> nas.v1.ApplySystemUpdateResponse
-	146, // 151: nas.v1.NasService.ListPrerequisites:output_type -> nas.v1.ListPrerequisitesResponse
-	147, // 152: nas.v1.NasService.GetPrerequisite:output_type -> nas.v1.Prerequisite
-	148, // 153: nas.v1.NasService.CheckPrerequisites:output_type -> nas.v1.CheckPrerequisitesResponse
-	149, // 154: nas.v1.NasService.ListDisks:output_type -> nas.v1.ListDisksResponse
-	150, // 155: nas.v1.NasService.GetDisk:output_type -> nas.v1.Disk
-	151, // 156: nas.v1.NasService.ListZfsPools:output_type -> nas.v1.ListZfsPoolsResponse
-	152, // 157: nas.v1.NasService.GetZfsPool:output_type -> nas.v1.ZfsPool
-	152, // 158: nas.v1.NasService.CreateZfsPool:output_type -> nas.v1.ZfsPool
-	153, // 159: nas.v1.NasService.DeleteZfsPool:output_type -> google.protobuf.Empty
-	153, // 160: nas.v1.NasService.ExportZfsPool:output_type -> google.protobuf.Empty
-	152, // 161: nas.v1.NasService.ImportZfsPool:output_type -> nas.v1.ZfsPool
-	152, // 162: nas.v1.NasService.ScrubZfsPool:output_type -> nas.v1.ZfsPool
-	152, // 163: nas.v1.NasService.UpdateZfsPool:output_type -> nas.v1.ZfsPool
-	152, // 164: nas.v1.NasService.AddZfsPoolVdev:output_type -> nas.v1.ZfsPool
-	152, // 165: nas.v1.NasService.RemoveZfsPoolVdev:output_type -> nas.v1.ZfsPool
-	154, // 166: nas.v1.NasService.ListZfsDatasets:output_type -> nas.v1.ListZfsDatasetsResponse
-	155, // 167: nas.v1.NasService.GetZfsDataset:output_type -> nas.v1.ZfsDataset
-	155, // 168: nas.v1.NasService.CreateZfsDataset:output_type -> nas.v1.ZfsDataset
-	155, // 169: nas.v1.NasService.UpdateZfsDataset:output_type -> nas.v1.ZfsDataset
-	153, // 170: nas.v1.NasService.DeleteZfsDataset:output_type -> google.protobuf.Empty
-	155, // 171: nas.v1.NasService.SnapshotZfsDataset:output_type -> nas.v1.ZfsDataset
-	156, // 172: nas.v1.NasService.ListZfsVolumes:output_type -> nas.v1.ListZfsVolumesResponse
-	157, // 173: nas.v1.NasService.GetZfsVolume:output_type -> nas.v1.ZfsVolume
-	157, // 174: nas.v1.NasService.CreateZfsVolume:output_type -> nas.v1.ZfsVolume
-	157, // 175: nas.v1.NasService.UpdateZfsVolume:output_type -> nas.v1.ZfsVolume
-	153, // 176: nas.v1.NasService.DeleteZfsVolume:output_type -> google.protobuf.Empty
-	158, // 177: nas.v1.NasService.ListVirtualMachines:output_type -> nas.v1.ListVirtualMachinesResponse
-	159, // 178: nas.v1.NasService.GetVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 179: nas.v1.NasService.CreateVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 180: nas.v1.NasService.UpdateVirtualMachine:output_type -> nas.v1.VirtualMachine
-	153, // 181: nas.v1.NasService.DeleteVirtualMachine:output_type -> google.protobuf.Empty
-	159, // 182: nas.v1.NasService.StartVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 183: nas.v1.NasService.StopVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 184: nas.v1.NasService.RebootVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 185: nas.v1.NasService.ResetVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 186: nas.v1.NasService.PauseVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 187: nas.v1.NasService.ResumeVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 188: nas.v1.NasService.CloneVirtualMachine:output_type -> nas.v1.VirtualMachine
-	159, // 189: nas.v1.NasService.AttachVirtualMachineMedia:output_type -> nas.v1.VirtualMachine
-	159, // 190: nas.v1.NasService.EjectVirtualMachineMedia:output_type -> nas.v1.VirtualMachine
-	160, // 191: nas.v1.NasService.ListVirtualMachineSnapshots:output_type -> nas.v1.ListVirtualMachineSnapshotsResponse
-	161, // 192: nas.v1.NasService.CreateVirtualMachineSnapshot:output_type -> nas.v1.VirtualMachineSnapshot
-	159, // 193: nas.v1.NasService.RollbackVirtualMachineSnapshot:output_type -> nas.v1.VirtualMachine
-	153, // 194: nas.v1.NasService.DeleteVirtualMachineSnapshot:output_type -> google.protobuf.Empty
-	162, // 195: nas.v1.NasService.OpenVirtualMachineConsole:output_type -> nas.v1.VirtualMachineConsoleSession
-	163, // 196: nas.v1.NasService.WatchVirtualMachines:output_type -> nas.v1.WatchVirtualMachinesResponse
-	164, // 197: nas.v1.NasService.ListDockerContainers:output_type -> nas.v1.ListDockerContainersResponse
-	165, // 198: nas.v1.NasService.GetDockerContainer:output_type -> nas.v1.DockerContainer
-	165, // 199: nas.v1.NasService.CreateDockerContainer:output_type -> nas.v1.DockerContainer
-	165, // 200: nas.v1.NasService.UpdateDockerContainer:output_type -> nas.v1.DockerContainer
-	153, // 201: nas.v1.NasService.DeleteDockerContainer:output_type -> google.protobuf.Empty
-	166, // 202: nas.v1.NasService.GetDockerContainerLogs:output_type -> nas.v1.GetDockerContainerLogsResponse
-	165, // 203: nas.v1.NasService.StartDockerContainer:output_type -> nas.v1.DockerContainer
-	165, // 204: nas.v1.NasService.StopDockerContainer:output_type -> nas.v1.DockerContainer
-	165, // 205: nas.v1.NasService.RestartDockerContainer:output_type -> nas.v1.DockerContainer
-	167, // 206: nas.v1.NasService.WatchDockerContainers:output_type -> nas.v1.WatchDockerContainersResponse
-	168, // 207: nas.v1.NasService.ListDockerApps:output_type -> nas.v1.ListDockerAppsResponse
-	169, // 208: nas.v1.NasService.GetDockerApp:output_type -> nas.v1.DockerApp
-	169, // 209: nas.v1.NasService.CreateDockerApp:output_type -> nas.v1.DockerApp
-	169, // 210: nas.v1.NasService.UpdateDockerApp:output_type -> nas.v1.DockerApp
-	153, // 211: nas.v1.NasService.DeleteDockerApp:output_type -> google.protobuf.Empty
-	169, // 212: nas.v1.NasService.StartDockerApp:output_type -> nas.v1.DockerApp
-	169, // 213: nas.v1.NasService.StopDockerApp:output_type -> nas.v1.DockerApp
-	169, // 214: nas.v1.NasService.RestartDockerApp:output_type -> nas.v1.DockerApp
-	169, // 215: nas.v1.NasService.UpgradeDockerApp:output_type -> nas.v1.DockerApp
-	170, // 216: nas.v1.NasService.StreamUpgradeDockerApp:output_type -> nas.v1.UpgradeDockerAppProgress
-	171, // 217: nas.v1.NasService.GetDockerAppLogs:output_type -> nas.v1.GetDockerAppLogsResponse
-	172, // 218: nas.v1.NasService.WatchDockerApps:output_type -> nas.v1.WatchDockerAppsResponse
-	173, // 219: nas.v1.NasService.ListDockerNetworks:output_type -> nas.v1.ListDockerNetworksResponse
-	174, // 220: nas.v1.NasService.GetDockerConfig:output_type -> nas.v1.DockerConfig
-	174, // 221: nas.v1.NasService.UpdateDockerConfig:output_type -> nas.v1.DockerConfig
-	175, // 222: nas.v1.NasService.CheckHostPort:output_type -> nas.v1.CheckHostPortResponse
-	176, // 223: nas.v1.NasService.CheckHostPorts:output_type -> nas.v1.CheckHostPortsResponse
-	177, // 224: nas.v1.NasService.ListDockerRegistries:output_type -> nas.v1.ListDockerRegistriesResponse
-	178, // 225: nas.v1.NasService.GetDockerRegistry:output_type -> nas.v1.DockerRegistry
-	178, // 226: nas.v1.NasService.CreateDockerRegistry:output_type -> nas.v1.DockerRegistry
-	178, // 227: nas.v1.NasService.UpdateDockerRegistry:output_type -> nas.v1.DockerRegistry
-	153, // 228: nas.v1.NasService.DeleteDockerRegistry:output_type -> google.protobuf.Empty
-	179, // 229: nas.v1.NasService.ListFileSystemDirectories:output_type -> nas.v1.ListFileSystemDirectoriesResponse
-	180, // 230: nas.v1.NasService.ListLxcContainers:output_type -> nas.v1.ListLxcContainersResponse
-	181, // 231: nas.v1.NasService.GetLxcContainer:output_type -> nas.v1.LxcContainer
-	181, // 232: nas.v1.NasService.CreateLxcContainer:output_type -> nas.v1.LxcContainer
-	181, // 233: nas.v1.NasService.UpdateLxcContainer:output_type -> nas.v1.LxcContainer
-	153, // 234: nas.v1.NasService.DeleteLxcContainer:output_type -> google.protobuf.Empty
-	181, // 235: nas.v1.NasService.StartLxcContainer:output_type -> nas.v1.LxcContainer
-	181, // 236: nas.v1.NasService.StopLxcContainer:output_type -> nas.v1.LxcContainer
-	181, // 237: nas.v1.NasService.RestartLxcContainer:output_type -> nas.v1.LxcContainer
-	181, // 238: nas.v1.NasService.FreezeLxcContainer:output_type -> nas.v1.LxcContainer
-	182, // 239: nas.v1.NasService.GetLxcContainerLogs:output_type -> nas.v1.GetLxcContainerLogsResponse
-	183, // 240: nas.v1.NasService.WatchLxcContainers:output_type -> nas.v1.WatchLxcContainersResponse
-	184, // 241: nas.v1.NasService.ListLxcCatalogItems:output_type -> nas.v1.ListLxcCatalogItemsResponse
-	185, // 242: nas.v1.NasService.GetLxcCatalogItem:output_type -> nas.v1.LxcCatalogItem
-	186, // 243: nas.v1.NasService.SyncLxcCatalog:output_type -> nas.v1.SyncLxcCatalogResponse
-	187, // 244: nas.v1.NasService.ListCifsShares:output_type -> nas.v1.ListCifsSharesResponse
-	188, // 245: nas.v1.NasService.GetCifsShare:output_type -> nas.v1.CifsShare
-	188, // 246: nas.v1.NasService.CreateCifsShare:output_type -> nas.v1.CifsShare
-	188, // 247: nas.v1.NasService.UpdateCifsShare:output_type -> nas.v1.CifsShare
-	153, // 248: nas.v1.NasService.DeleteCifsShare:output_type -> google.protobuf.Empty
-	189, // 249: nas.v1.NasService.GetCifsGlobalConfig:output_type -> nas.v1.CifsGlobalConfig
-	189, // 250: nas.v1.NasService.UpdateCifsGlobalConfig:output_type -> nas.v1.CifsGlobalConfig
-	190, // 251: nas.v1.NasService.ListWebdavShares:output_type -> nas.v1.ListWebdavSharesResponse
-	191, // 252: nas.v1.NasService.GetWebdavShare:output_type -> nas.v1.WebdavShare
-	191, // 253: nas.v1.NasService.CreateWebdavShare:output_type -> nas.v1.WebdavShare
-	191, // 254: nas.v1.NasService.UpdateWebdavShare:output_type -> nas.v1.WebdavShare
-	153, // 255: nas.v1.NasService.DeleteWebdavShare:output_type -> google.protobuf.Empty
-	192, // 256: nas.v1.NasService.ListUsers:output_type -> nas.v1.ListUsersResponse
-	138, // 257: nas.v1.NasService.GetUser:output_type -> nas.v1.User
-	138, // 258: nas.v1.NasService.CreateUser:output_type -> nas.v1.User
-	138, // 259: nas.v1.NasService.UpdateUser:output_type -> nas.v1.User
-	153, // 260: nas.v1.NasService.DeleteUser:output_type -> google.protobuf.Empty
-	193, // 261: nas.v1.NasService.ListGroups:output_type -> nas.v1.ListGroupsResponse
-	194, // 262: nas.v1.NasService.GetGroup:output_type -> nas.v1.Group
-	194, // 263: nas.v1.NasService.CreateGroup:output_type -> nas.v1.Group
-	194, // 264: nas.v1.NasService.UpdateGroup:output_type -> nas.v1.Group
-	153, // 265: nas.v1.NasService.DeleteGroup:output_type -> google.protobuf.Empty
-	195, // 266: nas.v1.NasService.ListCatalogApps:output_type -> nas.v1.ListCatalogAppsResponse
-	196, // 267: nas.v1.NasService.GetCatalogApp:output_type -> nas.v1.CatalogApp
-	197, // 268: nas.v1.NasService.SyncCatalog:output_type -> nas.v1.SyncCatalogResponse
-	198, // 269: nas.v1.NasService.ListCronJobs:output_type -> nas.v1.ListCronJobsResponse
-	199, // 270: nas.v1.NasService.GetCronJob:output_type -> nas.v1.CronJob
-	199, // 271: nas.v1.NasService.CreateCronJob:output_type -> nas.v1.CronJob
-	199, // 272: nas.v1.NasService.UpdateCronJob:output_type -> nas.v1.CronJob
-	153, // 273: nas.v1.NasService.DeleteCronJob:output_type -> google.protobuf.Empty
-	200, // 274: nas.v1.NasService.RunCronJob:output_type -> nas.v1.CronJobRun
-	201, // 275: nas.v1.NasService.GetCronJobLogs:output_type -> nas.v1.GetCronJobLogsResponse
-	138, // [138:276] is the sub-list for method output_type
-	0,   // [0:138] is the sub-list for method input_type
+	137, // 138: nas.v1.NasService.ListConfigBackups:input_type -> nas.v1.ListConfigBackupsRequest
+	138, // 139: nas.v1.NasService.GetConfigBackup:input_type -> nas.v1.GetConfigBackupRequest
+	139, // 140: nas.v1.NasService.CreateConfigBackup:input_type -> nas.v1.CreateConfigBackupRequest
+	140, // 141: nas.v1.NasService.DeleteConfigBackup:input_type -> nas.v1.DeleteConfigBackupRequest
+	141, // 142: nas.v1.NasService.DownloadConfigBackup:input_type -> nas.v1.DownloadConfigBackupRequest
+	142, // 143: nas.v1.NasService.PlanConfigRestore:input_type -> nas.v1.PlanConfigRestoreRequest
+	143, // 144: nas.v1.NasService.ApplyConfigRestore:input_type -> nas.v1.ApplyConfigRestoreRequest
+	144, // 145: nas.v1.NasService.GetBackupSchedule:input_type -> nas.v1.GetBackupScheduleRequest
+	145, // 146: nas.v1.NasService.UpdateBackupSchedule:input_type -> nas.v1.UpdateBackupScheduleRequest
+	146, // 147: nas.v1.NasService.Login:output_type -> nas.v1.LoginResponse
+	147, // 148: nas.v1.NasService.GetCurrentUser:output_type -> nas.v1.User
+	148, // 149: nas.v1.NasService.GetUserPreferences:output_type -> nas.v1.UserPreferences
+	148, // 150: nas.v1.NasService.UpdateUserPreferences:output_type -> nas.v1.UserPreferences
+	149, // 151: nas.v1.NasService.GetSystemConfig:output_type -> nas.v1.SystemConfig
+	149, // 152: nas.v1.NasService.UpdateSystemConfig:output_type -> nas.v1.SystemConfig
+	149, // 153: nas.v1.NasService.SelectMainPool:output_type -> nas.v1.SystemConfig
+	150, // 154: nas.v1.NasService.DiscoverPools:output_type -> nas.v1.DiscoverPoolsResponse
+	151, // 155: nas.v1.NasService.GetSystemTelemetry:output_type -> nas.v1.SystemTelemetry
+	151, // 156: nas.v1.NasService.StreamSystemTelemetry:output_type -> nas.v1.SystemTelemetry
+	152, // 157: nas.v1.NasService.WatchResources:output_type -> nas.v1.WatchResourceChange
+	153, // 158: nas.v1.NasService.CheckSystemUpdate:output_type -> nas.v1.CheckSystemUpdateResponse
+	154, // 159: nas.v1.NasService.ApplySystemUpdate:output_type -> nas.v1.ApplySystemUpdateResponse
+	155, // 160: nas.v1.NasService.ListPrerequisites:output_type -> nas.v1.ListPrerequisitesResponse
+	156, // 161: nas.v1.NasService.GetPrerequisite:output_type -> nas.v1.Prerequisite
+	157, // 162: nas.v1.NasService.CheckPrerequisites:output_type -> nas.v1.CheckPrerequisitesResponse
+	158, // 163: nas.v1.NasService.ListDisks:output_type -> nas.v1.ListDisksResponse
+	159, // 164: nas.v1.NasService.GetDisk:output_type -> nas.v1.Disk
+	160, // 165: nas.v1.NasService.ListZfsPools:output_type -> nas.v1.ListZfsPoolsResponse
+	161, // 166: nas.v1.NasService.GetZfsPool:output_type -> nas.v1.ZfsPool
+	161, // 167: nas.v1.NasService.CreateZfsPool:output_type -> nas.v1.ZfsPool
+	162, // 168: nas.v1.NasService.DeleteZfsPool:output_type -> google.protobuf.Empty
+	162, // 169: nas.v1.NasService.ExportZfsPool:output_type -> google.protobuf.Empty
+	161, // 170: nas.v1.NasService.ImportZfsPool:output_type -> nas.v1.ZfsPool
+	161, // 171: nas.v1.NasService.ScrubZfsPool:output_type -> nas.v1.ZfsPool
+	161, // 172: nas.v1.NasService.UpdateZfsPool:output_type -> nas.v1.ZfsPool
+	161, // 173: nas.v1.NasService.AddZfsPoolVdev:output_type -> nas.v1.ZfsPool
+	161, // 174: nas.v1.NasService.RemoveZfsPoolVdev:output_type -> nas.v1.ZfsPool
+	163, // 175: nas.v1.NasService.ListZfsDatasets:output_type -> nas.v1.ListZfsDatasetsResponse
+	164, // 176: nas.v1.NasService.GetZfsDataset:output_type -> nas.v1.ZfsDataset
+	164, // 177: nas.v1.NasService.CreateZfsDataset:output_type -> nas.v1.ZfsDataset
+	164, // 178: nas.v1.NasService.UpdateZfsDataset:output_type -> nas.v1.ZfsDataset
+	162, // 179: nas.v1.NasService.DeleteZfsDataset:output_type -> google.protobuf.Empty
+	164, // 180: nas.v1.NasService.SnapshotZfsDataset:output_type -> nas.v1.ZfsDataset
+	165, // 181: nas.v1.NasService.ListZfsVolumes:output_type -> nas.v1.ListZfsVolumesResponse
+	166, // 182: nas.v1.NasService.GetZfsVolume:output_type -> nas.v1.ZfsVolume
+	166, // 183: nas.v1.NasService.CreateZfsVolume:output_type -> nas.v1.ZfsVolume
+	166, // 184: nas.v1.NasService.UpdateZfsVolume:output_type -> nas.v1.ZfsVolume
+	162, // 185: nas.v1.NasService.DeleteZfsVolume:output_type -> google.protobuf.Empty
+	167, // 186: nas.v1.NasService.ListVirtualMachines:output_type -> nas.v1.ListVirtualMachinesResponse
+	168, // 187: nas.v1.NasService.GetVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 188: nas.v1.NasService.CreateVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 189: nas.v1.NasService.UpdateVirtualMachine:output_type -> nas.v1.VirtualMachine
+	162, // 190: nas.v1.NasService.DeleteVirtualMachine:output_type -> google.protobuf.Empty
+	168, // 191: nas.v1.NasService.StartVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 192: nas.v1.NasService.StopVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 193: nas.v1.NasService.RebootVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 194: nas.v1.NasService.ResetVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 195: nas.v1.NasService.PauseVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 196: nas.v1.NasService.ResumeVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 197: nas.v1.NasService.CloneVirtualMachine:output_type -> nas.v1.VirtualMachine
+	168, // 198: nas.v1.NasService.AttachVirtualMachineMedia:output_type -> nas.v1.VirtualMachine
+	168, // 199: nas.v1.NasService.EjectVirtualMachineMedia:output_type -> nas.v1.VirtualMachine
+	169, // 200: nas.v1.NasService.ListVirtualMachineSnapshots:output_type -> nas.v1.ListVirtualMachineSnapshotsResponse
+	170, // 201: nas.v1.NasService.CreateVirtualMachineSnapshot:output_type -> nas.v1.VirtualMachineSnapshot
+	168, // 202: nas.v1.NasService.RollbackVirtualMachineSnapshot:output_type -> nas.v1.VirtualMachine
+	162, // 203: nas.v1.NasService.DeleteVirtualMachineSnapshot:output_type -> google.protobuf.Empty
+	171, // 204: nas.v1.NasService.OpenVirtualMachineConsole:output_type -> nas.v1.VirtualMachineConsoleSession
+	172, // 205: nas.v1.NasService.WatchVirtualMachines:output_type -> nas.v1.WatchVirtualMachinesResponse
+	173, // 206: nas.v1.NasService.ListDockerContainers:output_type -> nas.v1.ListDockerContainersResponse
+	174, // 207: nas.v1.NasService.GetDockerContainer:output_type -> nas.v1.DockerContainer
+	174, // 208: nas.v1.NasService.CreateDockerContainer:output_type -> nas.v1.DockerContainer
+	174, // 209: nas.v1.NasService.UpdateDockerContainer:output_type -> nas.v1.DockerContainer
+	162, // 210: nas.v1.NasService.DeleteDockerContainer:output_type -> google.protobuf.Empty
+	175, // 211: nas.v1.NasService.GetDockerContainerLogs:output_type -> nas.v1.GetDockerContainerLogsResponse
+	174, // 212: nas.v1.NasService.StartDockerContainer:output_type -> nas.v1.DockerContainer
+	174, // 213: nas.v1.NasService.StopDockerContainer:output_type -> nas.v1.DockerContainer
+	174, // 214: nas.v1.NasService.RestartDockerContainer:output_type -> nas.v1.DockerContainer
+	176, // 215: nas.v1.NasService.WatchDockerContainers:output_type -> nas.v1.WatchDockerContainersResponse
+	177, // 216: nas.v1.NasService.ListDockerApps:output_type -> nas.v1.ListDockerAppsResponse
+	178, // 217: nas.v1.NasService.GetDockerApp:output_type -> nas.v1.DockerApp
+	178, // 218: nas.v1.NasService.CreateDockerApp:output_type -> nas.v1.DockerApp
+	178, // 219: nas.v1.NasService.UpdateDockerApp:output_type -> nas.v1.DockerApp
+	162, // 220: nas.v1.NasService.DeleteDockerApp:output_type -> google.protobuf.Empty
+	178, // 221: nas.v1.NasService.StartDockerApp:output_type -> nas.v1.DockerApp
+	178, // 222: nas.v1.NasService.StopDockerApp:output_type -> nas.v1.DockerApp
+	178, // 223: nas.v1.NasService.RestartDockerApp:output_type -> nas.v1.DockerApp
+	178, // 224: nas.v1.NasService.UpgradeDockerApp:output_type -> nas.v1.DockerApp
+	179, // 225: nas.v1.NasService.StreamUpgradeDockerApp:output_type -> nas.v1.UpgradeDockerAppProgress
+	180, // 226: nas.v1.NasService.GetDockerAppLogs:output_type -> nas.v1.GetDockerAppLogsResponse
+	181, // 227: nas.v1.NasService.WatchDockerApps:output_type -> nas.v1.WatchDockerAppsResponse
+	182, // 228: nas.v1.NasService.ListDockerNetworks:output_type -> nas.v1.ListDockerNetworksResponse
+	183, // 229: nas.v1.NasService.GetDockerConfig:output_type -> nas.v1.DockerConfig
+	183, // 230: nas.v1.NasService.UpdateDockerConfig:output_type -> nas.v1.DockerConfig
+	184, // 231: nas.v1.NasService.CheckHostPort:output_type -> nas.v1.CheckHostPortResponse
+	185, // 232: nas.v1.NasService.CheckHostPorts:output_type -> nas.v1.CheckHostPortsResponse
+	186, // 233: nas.v1.NasService.ListDockerRegistries:output_type -> nas.v1.ListDockerRegistriesResponse
+	187, // 234: nas.v1.NasService.GetDockerRegistry:output_type -> nas.v1.DockerRegistry
+	187, // 235: nas.v1.NasService.CreateDockerRegistry:output_type -> nas.v1.DockerRegistry
+	187, // 236: nas.v1.NasService.UpdateDockerRegistry:output_type -> nas.v1.DockerRegistry
+	162, // 237: nas.v1.NasService.DeleteDockerRegistry:output_type -> google.protobuf.Empty
+	188, // 238: nas.v1.NasService.ListFileSystemDirectories:output_type -> nas.v1.ListFileSystemDirectoriesResponse
+	189, // 239: nas.v1.NasService.ListLxcContainers:output_type -> nas.v1.ListLxcContainersResponse
+	190, // 240: nas.v1.NasService.GetLxcContainer:output_type -> nas.v1.LxcContainer
+	190, // 241: nas.v1.NasService.CreateLxcContainer:output_type -> nas.v1.LxcContainer
+	190, // 242: nas.v1.NasService.UpdateLxcContainer:output_type -> nas.v1.LxcContainer
+	162, // 243: nas.v1.NasService.DeleteLxcContainer:output_type -> google.protobuf.Empty
+	190, // 244: nas.v1.NasService.StartLxcContainer:output_type -> nas.v1.LxcContainer
+	190, // 245: nas.v1.NasService.StopLxcContainer:output_type -> nas.v1.LxcContainer
+	190, // 246: nas.v1.NasService.RestartLxcContainer:output_type -> nas.v1.LxcContainer
+	190, // 247: nas.v1.NasService.FreezeLxcContainer:output_type -> nas.v1.LxcContainer
+	191, // 248: nas.v1.NasService.GetLxcContainerLogs:output_type -> nas.v1.GetLxcContainerLogsResponse
+	192, // 249: nas.v1.NasService.WatchLxcContainers:output_type -> nas.v1.WatchLxcContainersResponse
+	193, // 250: nas.v1.NasService.ListLxcCatalogItems:output_type -> nas.v1.ListLxcCatalogItemsResponse
+	194, // 251: nas.v1.NasService.GetLxcCatalogItem:output_type -> nas.v1.LxcCatalogItem
+	195, // 252: nas.v1.NasService.SyncLxcCatalog:output_type -> nas.v1.SyncLxcCatalogResponse
+	196, // 253: nas.v1.NasService.ListCifsShares:output_type -> nas.v1.ListCifsSharesResponse
+	197, // 254: nas.v1.NasService.GetCifsShare:output_type -> nas.v1.CifsShare
+	197, // 255: nas.v1.NasService.CreateCifsShare:output_type -> nas.v1.CifsShare
+	197, // 256: nas.v1.NasService.UpdateCifsShare:output_type -> nas.v1.CifsShare
+	162, // 257: nas.v1.NasService.DeleteCifsShare:output_type -> google.protobuf.Empty
+	198, // 258: nas.v1.NasService.GetCifsGlobalConfig:output_type -> nas.v1.CifsGlobalConfig
+	198, // 259: nas.v1.NasService.UpdateCifsGlobalConfig:output_type -> nas.v1.CifsGlobalConfig
+	199, // 260: nas.v1.NasService.ListWebdavShares:output_type -> nas.v1.ListWebdavSharesResponse
+	200, // 261: nas.v1.NasService.GetWebdavShare:output_type -> nas.v1.WebdavShare
+	200, // 262: nas.v1.NasService.CreateWebdavShare:output_type -> nas.v1.WebdavShare
+	200, // 263: nas.v1.NasService.UpdateWebdavShare:output_type -> nas.v1.WebdavShare
+	162, // 264: nas.v1.NasService.DeleteWebdavShare:output_type -> google.protobuf.Empty
+	201, // 265: nas.v1.NasService.ListUsers:output_type -> nas.v1.ListUsersResponse
+	147, // 266: nas.v1.NasService.GetUser:output_type -> nas.v1.User
+	147, // 267: nas.v1.NasService.CreateUser:output_type -> nas.v1.User
+	147, // 268: nas.v1.NasService.UpdateUser:output_type -> nas.v1.User
+	162, // 269: nas.v1.NasService.DeleteUser:output_type -> google.protobuf.Empty
+	202, // 270: nas.v1.NasService.ListGroups:output_type -> nas.v1.ListGroupsResponse
+	203, // 271: nas.v1.NasService.GetGroup:output_type -> nas.v1.Group
+	203, // 272: nas.v1.NasService.CreateGroup:output_type -> nas.v1.Group
+	203, // 273: nas.v1.NasService.UpdateGroup:output_type -> nas.v1.Group
+	162, // 274: nas.v1.NasService.DeleteGroup:output_type -> google.protobuf.Empty
+	204, // 275: nas.v1.NasService.ListCatalogApps:output_type -> nas.v1.ListCatalogAppsResponse
+	205, // 276: nas.v1.NasService.GetCatalogApp:output_type -> nas.v1.CatalogApp
+	206, // 277: nas.v1.NasService.SyncCatalog:output_type -> nas.v1.SyncCatalogResponse
+	207, // 278: nas.v1.NasService.ListCronJobs:output_type -> nas.v1.ListCronJobsResponse
+	208, // 279: nas.v1.NasService.GetCronJob:output_type -> nas.v1.CronJob
+	208, // 280: nas.v1.NasService.CreateCronJob:output_type -> nas.v1.CronJob
+	208, // 281: nas.v1.NasService.UpdateCronJob:output_type -> nas.v1.CronJob
+	162, // 282: nas.v1.NasService.DeleteCronJob:output_type -> google.protobuf.Empty
+	209, // 283: nas.v1.NasService.RunCronJob:output_type -> nas.v1.CronJobRun
+	210, // 284: nas.v1.NasService.GetCronJobLogs:output_type -> nas.v1.GetCronJobLogsResponse
+	211, // 285: nas.v1.NasService.ListConfigBackups:output_type -> nas.v1.ListConfigBackupsResponse
+	212, // 286: nas.v1.NasService.GetConfigBackup:output_type -> nas.v1.ConfigBackup
+	212, // 287: nas.v1.NasService.CreateConfigBackup:output_type -> nas.v1.ConfigBackup
+	162, // 288: nas.v1.NasService.DeleteConfigBackup:output_type -> google.protobuf.Empty
+	213, // 289: nas.v1.NasService.DownloadConfigBackup:output_type -> nas.v1.DownloadConfigBackupResponse
+	214, // 290: nas.v1.NasService.PlanConfigRestore:output_type -> nas.v1.RestorePlan
+	215, // 291: nas.v1.NasService.ApplyConfigRestore:output_type -> nas.v1.ApplyConfigRestoreResponse
+	216, // 292: nas.v1.NasService.GetBackupSchedule:output_type -> nas.v1.BackupSchedule
+	216, // 293: nas.v1.NasService.UpdateBackupSchedule:output_type -> nas.v1.BackupSchedule
+	147, // [147:294] is the sub-list for method output_type
+	0,   // [0:147] is the sub-list for method input_type
 	0,   // [0:0] is the sub-list for extension type_name
 	0,   // [0:0] is the sub-list for extension extendee
 	0,   // [0:0] is the sub-list for field type_name
@@ -677,6 +719,7 @@ func file_nas_v1_service_proto_init() {
 		return
 	}
 	file_nas_v1_auth_proto_init()
+	file_nas_v1_backup_proto_init()
 	file_nas_v1_catalog_proto_init()
 	file_nas_v1_cron_proto_init()
 	file_nas_v1_disk_proto_init()

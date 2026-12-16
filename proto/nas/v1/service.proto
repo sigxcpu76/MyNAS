@@ -6,6 +6,7 @@ import "google/api/annotations.proto";
 import "google/api/client.proto";
 import "google/protobuf/empty.proto";
 import "nas/v1/auth.proto";
+import "nas/v1/backup.proto";
 import "nas/v1/catalog.proto";
 import "nas/v1/cron.proto";
 import "nas/v1/disk.proto";
@@ -1082,5 +1083,71 @@ service NasService {
       get: "/v1/{name=cronJobs/*}:logs"
     };
     option (google.api.method_signature) = "name";
+  }
+
+  // ---------------------------------------------------------------------------
+  // Configuration & Descriptor Backups
+  // ---------------------------------------------------------------------------
+
+  rpc ListConfigBackups(ListConfigBackupsRequest) returns (ListConfigBackupsResponse) {
+    option (google.api.http) = {
+      get: "/v1/configBackups"
+    };
+  }
+
+  rpc GetConfigBackup(GetConfigBackupRequest) returns (ConfigBackup) {
+    option (google.api.http) = {
+      get: "/v1/{name=configBackups/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  rpc CreateConfigBackup(CreateConfigBackupRequest) returns (ConfigBackup) {
+    option (google.api.http) = {
+      post: "/v1/configBackups"
+      body: "*"
+    };
+  }
+
+  rpc DeleteConfigBackup(DeleteConfigBackupRequest) returns (google.protobuf.Empty) {
+    option (google.api.http) = {
+      delete: "/v1/{name=configBackups/*}"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  rpc DownloadConfigBackup(DownloadConfigBackupRequest) returns (DownloadConfigBackupResponse) {
+    option (google.api.http) = {
+      get: "/v1/{name=configBackups/*}:download"
+    };
+    option (google.api.method_signature) = "name";
+  }
+
+  rpc PlanConfigRestore(PlanConfigRestoreRequest) returns (RestorePlan) {
+    option (google.api.http) = {
+      post: "/v1/configBackups:planRestore"
+      body: "*"
+    };
+  }
+
+  rpc ApplyConfigRestore(ApplyConfigRestoreRequest) returns (ApplyConfigRestoreResponse) {
+    option (google.api.http) = {
+      post: "/v1/configBackups:applyRestore"
+      body: "*"
+    };
+  }
+
+  rpc GetBackupSchedule(GetBackupScheduleRequest) returns (BackupSchedule) {
+    option (google.api.http) = {
+      get: "/v1/configBackups:schedule"
+    };
+  }
+
+  rpc UpdateBackupSchedule(UpdateBackupScheduleRequest) returns (BackupSchedule) {
+    option (google.api.http) = {
+      patch: "/v1/configBackups:schedule"
+      body: "schedule"
+    };
+    option (google.api.method_signature) = "schedule,update_mask";
   }
 }

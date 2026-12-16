@@ -158,6 +158,15 @@ const (
 	NasService_DeleteCronJob_FullMethodName                  = "/nas.v1.NasService/DeleteCronJob"
 	NasService_RunCronJob_FullMethodName                     = "/nas.v1.NasService/RunCronJob"
 	NasService_GetCronJobLogs_FullMethodName                 = "/nas.v1.NasService/GetCronJobLogs"
+	NasService_ListConfigBackups_FullMethodName              = "/nas.v1.NasService/ListConfigBackups"
+	NasService_GetConfigBackup_FullMethodName                = "/nas.v1.NasService/GetConfigBackup"
+	NasService_CreateConfigBackup_FullMethodName             = "/nas.v1.NasService/CreateConfigBackup"
+	NasService_DeleteConfigBackup_FullMethodName             = "/nas.v1.NasService/DeleteConfigBackup"
+	NasService_DownloadConfigBackup_FullMethodName           = "/nas.v1.NasService/DownloadConfigBackup"
+	NasService_PlanConfigRestore_FullMethodName              = "/nas.v1.NasService/PlanConfigRestore"
+	NasService_ApplyConfigRestore_FullMethodName             = "/nas.v1.NasService/ApplyConfigRestore"
+	NasService_GetBackupSchedule_FullMethodName              = "/nas.v1.NasService/GetBackupSchedule"
+	NasService_UpdateBackupSchedule_FullMethodName           = "/nas.v1.NasService/UpdateBackupSchedule"
 )
 
 // NasServiceClient is the client API for NasService service.
@@ -310,6 +319,15 @@ type NasServiceClient interface {
 	DeleteCronJob(ctx context.Context, in *DeleteCronJobRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
 	RunCronJob(ctx context.Context, in *RunCronJobRequest, opts ...grpc.CallOption) (*CronJobRun, error)
 	GetCronJobLogs(ctx context.Context, in *GetCronJobLogsRequest, opts ...grpc.CallOption) (*GetCronJobLogsResponse, error)
+	ListConfigBackups(ctx context.Context, in *ListConfigBackupsRequest, opts ...grpc.CallOption) (*ListConfigBackupsResponse, error)
+	GetConfigBackup(ctx context.Context, in *GetConfigBackupRequest, opts ...grpc.CallOption) (*ConfigBackup, error)
+	CreateConfigBackup(ctx context.Context, in *CreateConfigBackupRequest, opts ...grpc.CallOption) (*ConfigBackup, error)
+	DeleteConfigBackup(ctx context.Context, in *DeleteConfigBackupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error)
+	DownloadConfigBackup(ctx context.Context, in *DownloadConfigBackupRequest, opts ...grpc.CallOption) (*DownloadConfigBackupResponse, error)
+	PlanConfigRestore(ctx context.Context, in *PlanConfigRestoreRequest, opts ...grpc.CallOption) (*RestorePlan, error)
+	ApplyConfigRestore(ctx context.Context, in *ApplyConfigRestoreRequest, opts ...grpc.CallOption) (*ApplyConfigRestoreResponse, error)
+	GetBackupSchedule(ctx context.Context, in *GetBackupScheduleRequest, opts ...grpc.CallOption) (*BackupSchedule, error)
+	UpdateBackupSchedule(ctx context.Context, in *UpdateBackupScheduleRequest, opts ...grpc.CallOption) (*BackupSchedule, error)
 }
 
 type nasServiceClient struct {
@@ -1763,6 +1781,96 @@ func (c *nasServiceClient) GetCronJobLogs(ctx context.Context, in *GetCronJobLog
 	return out, nil
 }
 
+func (c *nasServiceClient) ListConfigBackups(ctx context.Context, in *ListConfigBackupsRequest, opts ...grpc.CallOption) (*ListConfigBackupsResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ListConfigBackupsResponse)
+	err := c.cc.Invoke(ctx, NasService_ListConfigBackups_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) GetConfigBackup(ctx context.Context, in *GetConfigBackupRequest, opts ...grpc.CallOption) (*ConfigBackup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfigBackup)
+	err := c.cc.Invoke(ctx, NasService_GetConfigBackup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) CreateConfigBackup(ctx context.Context, in *CreateConfigBackupRequest, opts ...grpc.CallOption) (*ConfigBackup, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ConfigBackup)
+	err := c.cc.Invoke(ctx, NasService_CreateConfigBackup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) DeleteConfigBackup(ctx context.Context, in *DeleteConfigBackupRequest, opts ...grpc.CallOption) (*emptypb.Empty, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(emptypb.Empty)
+	err := c.cc.Invoke(ctx, NasService_DeleteConfigBackup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) DownloadConfigBackup(ctx context.Context, in *DownloadConfigBackupRequest, opts ...grpc.CallOption) (*DownloadConfigBackupResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(DownloadConfigBackupResponse)
+	err := c.cc.Invoke(ctx, NasService_DownloadConfigBackup_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) PlanConfigRestore(ctx context.Context, in *PlanConfigRestoreRequest, opts ...grpc.CallOption) (*RestorePlan, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(RestorePlan)
+	err := c.cc.Invoke(ctx, NasService_PlanConfigRestore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) ApplyConfigRestore(ctx context.Context, in *ApplyConfigRestoreRequest, opts ...grpc.CallOption) (*ApplyConfigRestoreResponse, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(ApplyConfigRestoreResponse)
+	err := c.cc.Invoke(ctx, NasService_ApplyConfigRestore_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) GetBackupSchedule(ctx context.Context, in *GetBackupScheduleRequest, opts ...grpc.CallOption) (*BackupSchedule, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BackupSchedule)
+	err := c.cc.Invoke(ctx, NasService_GetBackupSchedule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
+func (c *nasServiceClient) UpdateBackupSchedule(ctx context.Context, in *UpdateBackupScheduleRequest, opts ...grpc.CallOption) (*BackupSchedule, error) {
+	cOpts := append([]grpc.CallOption{grpc.StaticMethod()}, opts...)
+	out := new(BackupSchedule)
+	err := c.cc.Invoke(ctx, NasService_UpdateBackupSchedule_FullMethodName, in, out, cOpts...)
+	if err != nil {
+		return nil, err
+	}
+	return out, nil
+}
+
 // NasServiceServer is the server API for NasService service.
 // All implementations must embed UnimplementedNasServiceServer
 // for forward compatibility.
@@ -1913,6 +2021,15 @@ type NasServiceServer interface {
 	DeleteCronJob(context.Context, *DeleteCronJobRequest) (*emptypb.Empty, error)
 	RunCronJob(context.Context, *RunCronJobRequest) (*CronJobRun, error)
 	GetCronJobLogs(context.Context, *GetCronJobLogsRequest) (*GetCronJobLogsResponse, error)
+	ListConfigBackups(context.Context, *ListConfigBackupsRequest) (*ListConfigBackupsResponse, error)
+	GetConfigBackup(context.Context, *GetConfigBackupRequest) (*ConfigBackup, error)
+	CreateConfigBackup(context.Context, *CreateConfigBackupRequest) (*ConfigBackup, error)
+	DeleteConfigBackup(context.Context, *DeleteConfigBackupRequest) (*emptypb.Empty, error)
+	DownloadConfigBackup(context.Context, *DownloadConfigBackupRequest) (*DownloadConfigBackupResponse, error)
+	PlanConfigRestore(context.Context, *PlanConfigRestoreRequest) (*RestorePlan, error)
+	ApplyConfigRestore(context.Context, *ApplyConfigRestoreRequest) (*ApplyConfigRestoreResponse, error)
+	GetBackupSchedule(context.Context, *GetBackupScheduleRequest) (*BackupSchedule, error)
+	UpdateBackupSchedule(context.Context, *UpdateBackupScheduleRequest) (*BackupSchedule, error)
 	mustEmbedUnimplementedNasServiceServer()
 }
 
@@ -2336,6 +2453,33 @@ func (UnimplementedNasServiceServer) RunCronJob(context.Context, *RunCronJobRequ
 }
 func (UnimplementedNasServiceServer) GetCronJobLogs(context.Context, *GetCronJobLogsRequest) (*GetCronJobLogsResponse, error) {
 	return nil, status.Error(codes.Unimplemented, "method GetCronJobLogs not implemented")
+}
+func (UnimplementedNasServiceServer) ListConfigBackups(context.Context, *ListConfigBackupsRequest) (*ListConfigBackupsResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ListConfigBackups not implemented")
+}
+func (UnimplementedNasServiceServer) GetConfigBackup(context.Context, *GetConfigBackupRequest) (*ConfigBackup, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetConfigBackup not implemented")
+}
+func (UnimplementedNasServiceServer) CreateConfigBackup(context.Context, *CreateConfigBackupRequest) (*ConfigBackup, error) {
+	return nil, status.Error(codes.Unimplemented, "method CreateConfigBackup not implemented")
+}
+func (UnimplementedNasServiceServer) DeleteConfigBackup(context.Context, *DeleteConfigBackupRequest) (*emptypb.Empty, error) {
+	return nil, status.Error(codes.Unimplemented, "method DeleteConfigBackup not implemented")
+}
+func (UnimplementedNasServiceServer) DownloadConfigBackup(context.Context, *DownloadConfigBackupRequest) (*DownloadConfigBackupResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method DownloadConfigBackup not implemented")
+}
+func (UnimplementedNasServiceServer) PlanConfigRestore(context.Context, *PlanConfigRestoreRequest) (*RestorePlan, error) {
+	return nil, status.Error(codes.Unimplemented, "method PlanConfigRestore not implemented")
+}
+func (UnimplementedNasServiceServer) ApplyConfigRestore(context.Context, *ApplyConfigRestoreRequest) (*ApplyConfigRestoreResponse, error) {
+	return nil, status.Error(codes.Unimplemented, "method ApplyConfigRestore not implemented")
+}
+func (UnimplementedNasServiceServer) GetBackupSchedule(context.Context, *GetBackupScheduleRequest) (*BackupSchedule, error) {
+	return nil, status.Error(codes.Unimplemented, "method GetBackupSchedule not implemented")
+}
+func (UnimplementedNasServiceServer) UpdateBackupSchedule(context.Context, *UpdateBackupScheduleRequest) (*BackupSchedule, error) {
+	return nil, status.Error(codes.Unimplemented, "method UpdateBackupSchedule not implemented")
 }
 func (UnimplementedNasServiceServer) mustEmbedUnimplementedNasServiceServer() {}
 func (UnimplementedNasServiceServer) testEmbeddedByValue()                    {}
@@ -4793,6 +4937,168 @@ func _NasService_GetCronJobLogs_Handler(srv interface{}, ctx context.Context, de
 	return interceptor(ctx, in, info, handler)
 }
 
+func _NasService_ListConfigBackups_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ListConfigBackupsRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).ListConfigBackups(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_ListConfigBackups_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).ListConfigBackups(ctx, req.(*ListConfigBackupsRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_GetConfigBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetConfigBackupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).GetConfigBackup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_GetConfigBackup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).GetConfigBackup(ctx, req.(*GetConfigBackupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_CreateConfigBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(CreateConfigBackupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).CreateConfigBackup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_CreateConfigBackup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).CreateConfigBackup(ctx, req.(*CreateConfigBackupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_DeleteConfigBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DeleteConfigBackupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).DeleteConfigBackup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_DeleteConfigBackup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).DeleteConfigBackup(ctx, req.(*DeleteConfigBackupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_DownloadConfigBackup_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(DownloadConfigBackupRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).DownloadConfigBackup(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_DownloadConfigBackup_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).DownloadConfigBackup(ctx, req.(*DownloadConfigBackupRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_PlanConfigRestore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(PlanConfigRestoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).PlanConfigRestore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_PlanConfigRestore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).PlanConfigRestore(ctx, req.(*PlanConfigRestoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_ApplyConfigRestore_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(ApplyConfigRestoreRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).ApplyConfigRestore(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_ApplyConfigRestore_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).ApplyConfigRestore(ctx, req.(*ApplyConfigRestoreRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_GetBackupSchedule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(GetBackupScheduleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).GetBackupSchedule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_GetBackupSchedule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).GetBackupSchedule(ctx, req.(*GetBackupScheduleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
+func _NasService_UpdateBackupSchedule_Handler(srv interface{}, ctx context.Context, dec func(interface{}) error, interceptor grpc.UnaryServerInterceptor) (interface{}, error) {
+	in := new(UpdateBackupScheduleRequest)
+	if err := dec(in); err != nil {
+		return nil, err
+	}
+	if interceptor == nil {
+		return srv.(NasServiceServer).UpdateBackupSchedule(ctx, in)
+	}
+	info := &grpc.UnaryServerInfo{
+		Server:     srv,
+		FullMethod: NasService_UpdateBackupSchedule_FullMethodName,
+	}
+	handler := func(ctx context.Context, req interface{}) (interface{}, error) {
+		return srv.(NasServiceServer).UpdateBackupSchedule(ctx, req.(*UpdateBackupScheduleRequest))
+	}
+	return interceptor(ctx, in, info, handler)
+}
+
 // NasService_ServiceDesc is the grpc.ServiceDesc for NasService service.
 // It's only intended for direct use with grpc.RegisterService,
 // and not to be introspected or modified (even as a copy)
@@ -5323,6 +5629,42 @@ var NasService_ServiceDesc = grpc.ServiceDesc{
 		{
 			MethodName: "GetCronJobLogs",
 			Handler:    _NasService_GetCronJobLogs_Handler,
+		},
+		{
+			MethodName: "ListConfigBackups",
+			Handler:    _NasService_ListConfigBackups_Handler,
+		},
+		{
+			MethodName: "GetConfigBackup",
+			Handler:    _NasService_GetConfigBackup_Handler,
+		},
+		{
+			MethodName: "CreateConfigBackup",
+			Handler:    _NasService_CreateConfigBackup_Handler,
+		},
+		{
+			MethodName: "DeleteConfigBackup",
+			Handler:    _NasService_DeleteConfigBackup_Handler,
+		},
+		{
+			MethodName: "DownloadConfigBackup",
+			Handler:    _NasService_DownloadConfigBackup_Handler,
+		},
+		{
+			MethodName: "PlanConfigRestore",
+			Handler:    _NasService_PlanConfigRestore_Handler,
+		},
+		{
+			MethodName: "ApplyConfigRestore",
+			Handler:    _NasService_ApplyConfigRestore_Handler,
+		},
+		{
+			MethodName: "GetBackupSchedule",
+			Handler:    _NasService_GetBackupSchedule_Handler,
+		},
+		{
+			MethodName: "UpdateBackupSchedule",
+			Handler:    _NasService_UpdateBackupSchedule_Handler,
 		},
 	},
 	Streams: []grpc.StreamDesc{

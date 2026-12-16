@@ -58,7 +58,8 @@ type Server struct {
 	identity   *application.IdentityService
 	catalog    *application.CatalogService
 	registry   *application.DockerRegistryService
-	cron       *application.CronJobService
+	cron        *application.CronJobService
+	backup      *application.BackupService
 	preferences *application.PreferencesService
 	eventBus   *application.EventBus
 	updater    *updater.Updater
@@ -72,6 +73,11 @@ func (s *Server) SetPreferencesService(svc *application.PreferencesService) {
 // SetCronJobService enables the native scheduled tasks / CronJob RPCs.
 func (s *Server) SetCronJobService(svc *application.CronJobService) {
 	s.cron = svc
+}
+
+// SetBackupService enables configuration & descriptor backup/restore RPCs.
+func (s *Server) SetBackupService(svc *application.BackupService) {
+	s.backup = svc
 }
 
 // SetEventBus enables real-time gRPC streaming and reactive watch notifications.

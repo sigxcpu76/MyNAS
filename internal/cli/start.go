@@ -22,6 +22,7 @@ import (
 	"github.com/sigxcpu/nas"
 	grpcadapter "github.com/sigxcpu/nas/internal/adapters/inbound/grpc"
 	httpadapter "github.com/sigxcpu/nas/internal/adapters/inbound/http"
+	"github.com/sigxcpu/nas/internal/adapters/outbound/backup"
 	"github.com/sigxcpu/nas/internal/adapters/outbound/catalog"
 	"github.com/sigxcpu/nas/internal/adapters/outbound/cron"
 	"github.com/sigxcpu/nas/internal/adapters/outbound/disk"
@@ -381,12 +382,38 @@ func runServer(parentCtx context.Context, rootOpts *RootOptions, opts *StartOpti
 	}
 	defer cronSvc.Stop()
 
+	cifsCfgPath := "/etc/samba/smb.nas.conf"
+	if os.Geteuid() != 0 && sharesDir != "" {
+		cifsCfgPath = filepath.Join(sharesDir, "smb.nas.conf")
+	}
+	prefsFilePath := ""
+	if home, hErr := os.UserHomeDir(); hErr == nil && home != "" {
+		prefsFilePath = filepath.Join(home, ".config", preferences.PreferencesFileName)
+	}
+	backupStore := backup.NewFileStore(filepath.Join(stateDir, "backups"))
+	backupSvc := application.NewBackupService(
+		backupStore,
+		backup.NewTarGzCodec(),
+		backup.NewConfigContributor(config.GetConfigPath()),
+		backup.NewDockerContributor(dockerUnitsDir),
+		backup.NewSharesContributor(cifsCfgPath, sharesDir),
+		backup.NewCronContributor(cronUnitsDir),
+		backup.NewPreferencesContributor(prefsFilePath),
+	)
+	backupSvc.SetLogger(logger.With("subsystem", "backup"))
+	backupSvc.SetEventBus(eventBus)
+	if err := backupSvc.Start(ctx); err != nil {
+		logger.Warn("could not start config backup scheduler", "error", err)
+	}
+	defer backupSvc.Stop()
+
 	step("application services constructed")
 
 	// 3. Inbound Adapters (Driving Ports: gRPC + gRPC-Gateway + noVNC WS + WebDAV + Embedded Vue UI + SSE Events)
 	nasGRPC := grpcadapter.NewServer(systemSvc, prereqSvc, diskSvc, zfsSvc, kvmSvc, dockerSvc, dockerAppSvc, lxcSvc, shareSvc, identitySvc, catalogSvc)
 	nasGRPC.SetRegistryService(application.NewDockerRegistryService(dockerAdapter))
 	nasGRPC.SetCronJobService(cronSvc)
+	nasGRPC.SetBackupService(backupSvc)
 	nasGRPC.SetPreferencesService(preferencesSvc)
 	nasGRPC.SetEventBus(eventBus)
 
