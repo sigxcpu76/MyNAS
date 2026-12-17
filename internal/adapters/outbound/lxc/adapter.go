@@ -1662,22 +1662,117 @@ func (a *Adapter) configureContainerDHCP(rootfsPath string) {
 }
 
 func nvidiaDeviceMajors() map[string]bool {
+	data, err := os.ReadFile("/proc/devices")
+	if err != nil {
+		return nvidiaDeviceMajorsFromProc("")
+	}
+	return nvidiaDeviceMajorsFromProc(string(data))
+}
+
+func nvidiaDeviceMajorsFromProc(procDevices string) map[string]bool {
 	majors := map[string]bool{
 		"195": true, // nvidia core, modeset, ctl
 		"234": true, // nvidia-caps
 		"235": true, // nvidia-caps-imex-channels
 	}
 
-	if data, err := os.ReadFile("/proc/devices"); err == nil {
-		for _, line := range strings.Split(string(data), "\n") {
-			fields := strings.Fields(line)
-			if len(fields) >= 2 && strings.Contains(strings.ToLower(fields[1]), "nvidia") {
-				majors[fields[0]] = true
-			}
+	for _, line := range strings.Split(procDevices, "\n") {
+		fields := strings.Fields(line)
+		if len(fields) >= 2 && strings.Contains(strings.ToLower(fields[1]), "nvidia") {
+			majors[fields[0]] = true
 		}
 	}
 
 	return majors
+}
+
+// refreshNvidiaGpuConfig updates NVIDIA cgroup2 device allow lines in an LXC
+// config file to match the current kernel's dynamic /proc/devices major numbers.
+func refreshNvidiaGpuConfig(configPath, procDevices string) error {
+	data, err := os.ReadFile(configPath)
+	if err != nil {
+		return err
+	}
+	content := string(data)
+	if !strings.Contains(content, "/dev/nvidia") && !strings.Contains(content, "# GPU Passthrough (DRM & NVIDIA)") {
+		return nil
+	}
+
+	majors := nvidiaDeviceMajorsFromProc(procDevices)
+	var majorList []string
+	for m := range majors {
+		majorList = append(majorList, m)
+	}
+	sort.Strings(majorList)
+
+	lines := strings.Split(content, "\n")
+	var out []string
+	inGpuSection := false
+	inserted := false
+
+	appendMajors := func() {
+		if inserted {
+			return
+		}
+		for _, m := range majorList {
+			out = append(out, fmt.Sprintf("lxc.cgroup2.devices.allow = c %s:* rwm", m))
+		}
+		inserted = true
+	}
+
+	for _, rawLine := range lines {
+		trimmed := strings.TrimSpace(rawLine)
+		if trimmed == "# GPU Passthrough (DRM & NVIDIA)" {
+			inGpuSection = true
+			out = append(out, rawLine)
+			continue
+		}
+		if trimmed == "" || strings.HasPrefix(trimmed, "#") {
+			if inGpuSection {
+				appendMajors()
+				inGpuSection = false
+			}
+			out = append(out, rawLine)
+			continue
+		}
+
+		if strings.Contains(trimmed, "=") {
+			parts := strings.SplitN(trimmed, "=", 2)
+			k := strings.TrimSpace(parts[0])
+			v := strings.TrimSpace(parts[1])
+			if k == "lxc.cgroup2.devices.allow" || k == "lxc.cgroup.devices.allow" {
+				// Keep DRM major 226; drop old NVIDIA allow lines in the GPU section (or matching current NVIDIA majors).
+				fields := strings.Fields(v)
+				isDrm := len(fields) >= 3 && fields[0] == "c" && fields[1] == "226:*"
+				if isDrm {
+					out = append(out, rawLine)
+					if inGpuSection {
+						appendMajors()
+					}
+					continue
+				}
+				if inGpuSection || isManagedGpuDeviceAllow(v, majors) {
+					appendMajors()
+					continue
+				}
+			}
+		}
+
+		if inGpuSection && strings.HasPrefix(trimmed, "lxc.mount.entry") {
+			appendMajors()
+		}
+		out = append(out, rawLine)
+	}
+
+	if inGpuSection {
+		appendMajors()
+	}
+
+	updated := strings.Join(out, "\n")
+	if updated == content {
+		return nil
+	}
+	return os.WriteFile(configPath, []byte(updated), 0644)
 }
 
 func getNvidiaGpuPassthroughEntries() []string {
@@ -1894,13 +1989,16 @@ func isManagedLxcDirective(k, v string, gpuMajors map[string]bool) bool {
 func parsePreservedLxcConfig(data []byte) preservedLxcConfig {
 	var out preservedLxcConfig
 	gpuMajors := nvidiaDeviceMajors()
+	inGpuSection := false
 
 	for _, rawLine := range strings.Split(string(data), "\n") {
 		line := strings.TrimSpace(rawLine)
 		if line == "" {
+			inGpuSection = false
 			continue
 		}
 		if strings.HasPrefix(line, "#") {
+			inGpuSection = line == "# GPU Passthrough (DRM & NVIDIA)"
 			if !isManagedLxcComment(line) {
 				out.customLines = append(out.customLines, line)
 			}
@@ -1920,6 +2018,9 @@ func parsePreservedLxcConfig(data []byte) preservedLxcConfig {
 		case "lxc.idmap", "lxc.id_map":
 			out.idmaps = append(out.idmaps, line)
 		default:
+			if inGpuSection && (k == "lxc.cgroup2.devices.allow" || k == "lxc.cgroup.devices.allow") {
+				continue
+			}
 			if !isManagedLxcDirective(k, v, gpuMajors) {
 				out.customLines = append(out.customLines, line)
 			}
@@ -2822,6 +2923,16 @@ func (a *Adapter) StartContainer(ctx context.Context, id string) (*domain.LxcCon
 		}
 
 		if _, err := exec.LookPath("lxc-start"); err == nil {
+			if c.GpuEnabled {
+				if procData, err := os.ReadFile("/proc/devices"); err == nil {
+					if err := refreshNvidiaGpuConfig(configPath, string(procData)); err != nil {
+						slog.Warn("[lxc] failed to refresh NVIDIA device majors before start", "container_id", id, "err", err)
+					}
+					if c.RootfsPath != "" {
+						_ = refreshNvidiaGpuConfig(filepath.Join(filepath.Dir(c.RootfsPath), "config"), string(procData))
+					}
+				}
+			}
 			logPath := fmt.Sprintf("/var/log/lxc/%s.log", id)
 			_ = os.MkdirAll("/var/log/lxc", 0755)
 			cmd := exec.CommandContext(ctx, "lxc-start", "-n", id, "-d", "-s", "lxc.apparmor.profile=unconfined", "-l", "DEBUG", "-o", logPath)
