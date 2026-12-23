@@ -58,16 +58,17 @@ describe('Theming System', () => {
     document.documentElement.removeAttribute('data-mode');
   });
 
-  it('provides 3 dark themes and 3 light themes with Tokyo Night required', () => {
-    expect(THEMES).toHaveLength(6);
-    expect(darkThemes.value).toHaveLength(3);
+  it('provides 4 dark themes and 3 light themes with Tokyo Night required', () => {
+    expect(THEMES).toHaveLength(7);
+    expect(darkThemes.value).toHaveLength(4);
     expect(lightThemes.value).toHaveLength(3);
 
-    // Dark themes must include Tokyo Night
+    // Dark themes must include Tokyo Night and Graphite
     const darkIds = darkThemes.value.map((t) => t.id);
     expect(darkIds).toContain('tokyo-night');
     expect(darkIds).toContain('catppuccin-mocha');
     expect(darkIds).toContain('github-dark');
+    expect(darkIds).toContain('graphite');
 
     // Light themes
     const lightIds = lightThemes.value.map((t) => t.id);
@@ -112,6 +113,34 @@ describe('Theming System', () => {
     expect(activeThemeId.value).toBe('tokyo-night');
     expect(isDarkMode.value).toBe(true);
     expect(document.documentElement.getAttribute('data-theme')).toBe('tokyo-night');
+  });
+
+  describe('Dark Theme Contrast Verification (WCAG AA/AAA)', () => {
+    it('verifies Graphite muted dark theme contrast exceeds WCAG AA (>= 4.5:1) and AAA (>= 7.0:1 for primary text)', () => {
+      const surface = '#1a1c20';
+      const base = '#141518';
+
+      const primary = '#d8dbe0';
+      const secondary = '#9ea4ae';
+      const muted = '#828894';
+      const accent = '#8397ad';
+      const accentContrast = '#101114';
+      const success = '#7ea384';
+      const warning = '#bfa270';
+      const danger = '#c27c7c';
+      const info = '#7fa1b5';
+
+      expect(getContrastRatio(primary, surface)).toBeGreaterThanOrEqual(11.0);
+      expect(getContrastRatio(primary, base)).toBeGreaterThanOrEqual(12.0);
+      expect(getContrastRatio(secondary, surface)).toBeGreaterThanOrEqual(6.0);
+      expect(getContrastRatio(muted, surface)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(accent, surface)).toBeGreaterThanOrEqual(5.0);
+      expect(getContrastRatio(accentContrast, accent)).toBeGreaterThanOrEqual(5.5);
+      expect(getContrastRatio(success, surface)).toBeGreaterThanOrEqual(5.0);
+      expect(getContrastRatio(warning, surface)).toBeGreaterThanOrEqual(6.0);
+      expect(getContrastRatio(danger, surface)).toBeGreaterThanOrEqual(4.5);
+      expect(getContrastRatio(info, surface)).toBeGreaterThanOrEqual(5.5);
+    });
   });
 
   describe('Light Theme Contrast Verification (WCAG AA/AAA)', () => {

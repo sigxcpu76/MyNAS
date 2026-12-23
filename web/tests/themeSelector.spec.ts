@@ -37,7 +37,7 @@ describe('ThemeSelector Component', () => {
 
     // Verify sections for Dark and Light themes
     const options = wrapper.findAll('.theme-option');
-    expect(options).toHaveLength(6);
+    expect(options).toHaveLength(7);
 
     await btn.trigger('click');
     expect(wrapper.find('.theme-dropdown-menu').exists()).toBe(false);

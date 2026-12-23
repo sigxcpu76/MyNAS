@@ -1,12 +1,13 @@
 /**
  * Theme Management Module for NaN (Not Another NAS)
  *
- * Provides 3 Dark and 3 Light themes with verified WCAG AA/AAA contrast ratios:
+ * Provides 4 Dark and 3 Light themes with verified WCAG AA/AAA contrast ratios:
  *
  * Dark:
  * - Tokyo Night (Required: signature dark blue/navy & vibrant cyan/purple accents)
  * - Catppuccin Mocha (Soothing dark palette)
  * - GitHub Dark (Developer standard high-contrast dark)
+ * - Graphite (Muted neutral dark palette with low-saturation accents)
  *
  * Light:
  * - GitHub Light (High contrast clean white, contrast >= 5.1:1 on all text)
@@ -22,6 +23,7 @@ export type ThemeId =
   | 'tokyo-night'
   | 'catppuccin-mocha'
   | 'github-dark'
+  | 'graphite'
   | 'github-light'
   | 'catppuccin-latte'
   | 'one-light';
@@ -40,7 +42,7 @@ export interface ThemeDefinition {
 }
 
 export const THEMES: readonly ThemeDefinition[] = [
-  // 3 Dark Themes
+  // 4 Dark Themes
   {
     id: 'tokyo-night',
     name: 'Tokyo Night',
@@ -75,6 +77,18 @@ export const THEMES: readonly ThemeDefinition[] = [
       surface: '#161b22',
       accent: '#58a6ff',
       text: '#f0f6fc',
+    },
+  },
+  {
+    id: 'graphite',
+    name: 'Graphite',
+    mode: 'dark',
+    description: 'Restrained matte charcoal theme with muted, low-saturation accents',
+    preview: {
+      bg: '#141518',
+      surface: '#1a1c20',
+      accent: '#8397ad',
+      text: '#d8dbe0',
     },
   },
 

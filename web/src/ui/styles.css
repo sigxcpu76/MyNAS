@@ -1,6 +1,6 @@
 /* ==========================================================================
    NaN (Not Another NAS) Theming System
-   6 Developer Themes (3 Dark, 3 Light) with Verified WCAG AA/AAA Contrast Ratios
+   7 Developer Themes (4 Dark, 3 Light) with Verified WCAG AA/AAA Contrast Ratios
    ========================================================================== */
 
 /* --------------------------------------------------------------------------
@@ -369,7 +369,114 @@ html[data-theme="github-dark"] {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 4: GitHub Light (Light - High Contrast)
+   Theme 4: Graphite (Dark - Muted)
+   Restrained neutral charcoal surfaces with low-saturation mineral accents
+   -------------------------------------------------------------------------- */
+html[data-theme="graphite"] {
+  --bg-base: #141518;
+  --bg-surface: #1a1c20;
+  --bg-card: #1a1c20;
+  --bg-elevated: #22252a;
+  --bg-hover: #2a2e35;
+  --header-bg: rgba(20, 21, 24, 0.92);
+  --header-border: #262930;
+  --sidebar-bg: #101114;
+  --sidebar-border: #262930;
+  --border-subtle: #262930;
+  --border-strong: #383d47;
+
+  --text-primary: #d8dbe0;
+  --text-secondary: #9ea4ae;
+  --text-muted: #828894;
+
+  --accent-primary: #8397ad;
+  --accent-secondary: #9c8fa6;
+  --accent-hover: #96a9be;
+  --accent-bg-subtle: rgba(131, 151, 173, 0.14);
+  --accent-contrast: #101114;
+
+  --success: #7ea384;
+  --success-text: #7ea384;
+  --success-bg: rgba(126, 163, 132, 0.13);
+  --success-border: rgba(126, 163, 132, 0.3);
+
+  --warning: #bfa270;
+  --warning-text: #bfa270;
+  --warning-bg: rgba(191, 162, 112, 0.13);
+  --warning-border: rgba(191, 162, 112, 0.3);
+
+  --danger: #c27c7c;
+  --danger-text: #c27c7c;
+  --danger-bg: rgba(194, 124, 124, 0.13);
+  --danger-border: rgba(194, 124, 124, 0.3);
+
+  --info: #7fa1b5;
+  --info-text: #7fa1b5;
+  --info-bg: rgba(127, 161, 181, 0.13);
+  --info-border: rgba(127, 161, 181, 0.3);
+
+  --purple-text: #9c8fa6;
+  --cyan-text: #7fa1b5;
+
+  --badge-neutral-bg: rgba(130, 136, 148, 0.16);
+  --badge-neutral-text: #9ea4ae;
+  --badge-neutral-border: rgba(130, 136, 148, 0.28);
+
+  --badge-pool-bg: rgba(191, 162, 112, 0.14);
+  --badge-pool-text: #c9ae7e;
+  --badge-pool-border: rgba(191, 162, 112, 0.45);
+  --badge-pool-hover-bg: rgba(191, 162, 112, 0.22);
+
+  --input-bg: #101114;
+  --input-border: #383d47;
+  --input-text: #d8dbe0;
+  --input-placeholder: #686e78;
+  --input-disabled-bg: #1a1c20;
+  --input-disabled-text: #686e78;
+  --focus-ring: rgba(131, 151, 173, 0.28);
+
+  --btn-bg: #22252a;
+  --btn-border: #383d47;
+  --btn-text: #d8dbe0;
+  --btn-hover-bg: #2a2e35;
+  --btn-primary-bg: #8397ad;
+  --btn-primary-border: #8397ad;
+  --btn-primary-text: #101114;
+  --btn-primary-hover-bg: #96a9be;
+  --btn-success-bg: rgba(126, 163, 132, 0.15);
+  --btn-success-border: rgba(126, 163, 132, 0.35);
+  --btn-success-text: #7ea384;
+  --btn-warning-bg: rgba(191, 162, 112, 0.15);
+  --btn-warning-border: rgba(191, 162, 112, 0.35);
+  --btn-warning-text: #bfa270;
+  --btn-danger-bg: rgba(194, 124, 124, 0.15);
+  --btn-danger-border: rgba(194, 124, 124, 0.35);
+  --btn-danger-text: #c27c7c;
+
+  --table-hover: rgba(255, 255, 255, 0.03);
+  --modal-backdrop: rgba(10, 11, 13, 0.85);
+  --modal-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
+  --card-shadow: none;
+
+  --scrollbar-track: #101114;
+  --scrollbar-thumb: #383d47;
+  --scrollbar-thumb-hover: #4b525f;
+  --gauge-track: rgba(255, 255, 255, 0.07);
+
+  --skeleton-base: rgba(255, 255, 255, 0.04);
+  --skeleton-highlight: rgba(255, 255, 255, 0.1);
+
+  --border-color: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
+  --border-hover: var(--border-strong);
+  --text-tertiary: var(--text-muted);
+  --badge-success-bg: var(--success-bg);
+  --bg-tertiary: var(--bg-elevated);
+  --bg-surface-elevated: var(--bg-elevated);
+}
+
+/* --------------------------------------------------------------------------
+   Theme 5: GitHub Light (Light - High Contrast)
    Verified WCAG AAA contrast typography & pristine accessibility
    -------------------------------------------------------------------------- */
 html[data-theme="github-light"] {
@@ -1044,6 +1151,12 @@ input.mono {
   background: rgba(168, 85, 247, 0.14);
   color: #c084fc;
   border: 1px solid rgba(168, 85, 247, 0.32);
+}
+
+[data-theme='graphite'] .badge-purple {
+  background: rgba(156, 143, 166, 0.14);
+  color: #9c8fa6;
+  border-color: rgba(156, 143, 166, 0.3);
 }
 
 [data-theme='github-light'] .badge-purple,

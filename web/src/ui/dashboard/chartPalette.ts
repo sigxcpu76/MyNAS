@@ -1,8 +1,47 @@
 import { computed } from 'vue';
-import { isDarkMode } from '../theme';
+import { activeThemeId, isDarkMode } from '../theme';
 
 export function useChartPalette() {
   return computed(() => {
+    if (activeThemeId.value === 'graphite') {
+      return {
+        textColor: '#d8dbe0',
+        subtextColor: '#9ea4ae',
+        borderColor: '#262930',
+        tooltipBg: '#1a1c20',
+        tooltipBorder: '#383d47',
+
+        // ZFS Pool Usage
+        allocated: '#8397ad',
+        free: '#2a2e35',
+
+        // ZFS Pool Frag
+        fragHigh: '#c27c7c',
+        fragMed: '#bfa270',
+        fragLow: '#7fa1b5',
+        contiguous: '#7ea384',
+
+        // RAM Slices
+        ramServices: '#8397ad',
+        ramArc: '#9c8fa6',
+        ramBuffers: '#bfa270',
+        ramFree: '#7ea384',
+
+        // CPU Gauge
+        cpuLow: '#7ea384',
+        cpuMed: '#bfa270',
+        cpuHigh: '#c27c7c',
+        gaugeBg: '#2a2e35',
+
+        // Network Traffic Graph
+        netIn: '#7ea384',
+        netInArea: 'rgba(126, 163, 132, 0.18)',
+        netOut: '#8397ad',
+        netOutArea: 'rgba(131, 151, 173, 0.18)',
+        gridBorder: 'rgba(255, 255, 255, 0.06)',
+      };
+    }
+
     const dark = isDarkMode.value;
     return {
       textColor: dark ? '#c0caf5' : '#1f2328',
