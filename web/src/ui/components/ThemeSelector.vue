@@ -170,13 +170,15 @@ onBeforeUnmount(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 7px;
-  background: var(--bg-elevated);
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  color: var(--text-secondary);
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
   user-select: none;
 }
 
@@ -195,11 +197,12 @@ onBeforeUnmount(() => {
 .theme-toggle-btn:hover,
 .theme-toggle-btn.btn-open {
   background: var(--bg-hover);
-  border-color: var(--accent-primary);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .theme-icon {
-  color: var(--accent-primary);
+  color: inherit;
   flex-shrink: 0;
 }
 

@@ -129,7 +129,7 @@ function copyLogs(task: TaskRecord) {
         <MdiIcon
           :path="mdiClipboardTextClockOutline"
           size="16"
-          style="color: var(--accent-primary)"
+          style="color: var(--text-muted)"
         />
         <span class="dock-title">Task & Audit Log</span>
 
@@ -232,13 +232,13 @@ function copyLogs(task: TaskRecord) {
             @click="openTaskDetails(task)"
             @dblclick="openTaskDetails(task)"
           >
-            <td class="mono font-sm">{{ task.startTime }}</td>
-            <td class="mono font-sm text-muted">
+            <td class="mono font-xs">{{ task.startTime }}</td>
+            <td class="mono font-xs text-muted">
               <span v-if="task.endTime">{{ task.endTime }}</span>
-              <span v-else class="pulse-anim" style="color: var(--accent-primary)">running</span>
+              <span v-else class="pulse-anim" style="color: var(--accent-text, var(--accent-primary))">running</span>
             </td>
-            <td class="mono font-sm text-secondary">{{ task.node }}</td>
-            <td class="mono font-sm text-secondary">{{ task.user }}</td>
+            <td class="mono font-xs text-secondary">{{ task.node }}</td>
+            <td class="mono font-xs text-secondary">{{ task.user }}</td>
             <td class="task-desc-cell">
               <div class="task-desc-text font-sm">{{ task.description }}</div>
               <div v-if="task.details" class="task-details-sub mono font-xs">{{ task.details }}</div>
@@ -281,7 +281,7 @@ function copyLogs(task: TaskRecord) {
                 {{ task.status === 'RUNNING' && task.progress !== undefined ? `${task.progress}%` : task.status }}
               </span>
             </td>
-            <td class="mono font-sm text-muted">{{ getLiveDuration(task) }}</td>
+            <td class="mono font-xs text-muted">{{ getLiveDuration(task) }}</td>
             <td style="text-align: center">
               <button
                 class="btn btn-xs btn-ghost"
@@ -427,18 +427,23 @@ function copyLogs(task: TaskRecord) {
 
 .filter-btn {
   background: transparent;
-  border: none;
-  font-size: 11px;
+  border: 1px solid transparent;
+  font-size: 12px;
   color: var(--text-secondary);
   padding: 2px 8px;
-  border-radius: 3px;
+  border-radius: 4px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
+}
+
+.filter-btn:hover {
+  color: var(--text-primary);
 }
 
 .filter-btn.active {
-  background: var(--accent-primary);
-  color: var(--accent-contrast, #fff);
+  background: var(--bg-hover);
+  border-color: var(--border-default, var(--border-subtle));
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -491,18 +496,18 @@ function copyLogs(task: TaskRecord) {
 .dock-table th {
   position: sticky;
   top: 0;
-  background: var(--bg-surface);
+  background: var(--bg-subtle, var(--bg-surface));
   border-bottom: 1px solid var(--border-subtle);
   color: var(--text-muted);
   font-weight: 600;
   text-align: left;
-  padding: 4px 8px;
-  font-size: 11px;
+  padding: 5px 10px;
+  font-size: 12px;
   z-index: 10;
 }
 
 .dock-table td {
-  padding: 4px 8px;
+  padding: 5px 10px;
   border-bottom: 1px solid var(--border-subtle);
   white-space: nowrap;
 }
@@ -539,11 +544,11 @@ function copyLogs(task: TaskRecord) {
 }
 
 .font-sm {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .font-xs {
-  font-size: 11px;
+  font-size: 12px;
 }
 
 /* Inspector Modal / Slide-over */

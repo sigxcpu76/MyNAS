@@ -443,7 +443,7 @@ onUnmounted(() => {
       <div class="grid-2">
         <!-- Live Real-Time Telemetry Card -->
         <div class="card detail-card">
-          <div class="card-header" style="display: flex; align-items: center; gap: 12px">
+          <div class="card-header" style="display: flex; align-items: center; justify-content: flex-start; gap: 12px">
             <div
               v-if="app && getDockerAppIcon(app) && !failedIcon"
               class="app-detail-header-icon-box"
@@ -456,7 +456,7 @@ onUnmounted(() => {
               />
             </div>
             <div v-else class="app-detail-header-icon-box">
-              <MdiIcon :path="mdiDocker" size="24" style="color: var(--accent-primary, #38bdf8)" />
+              <MdiIcon :path="mdiDocker" size="24" style="color: var(--text-secondary)" />
             </div>
             <div>
               <h3 class="card-title">{{ app?.title || cleanAppName }}</h3>
@@ -535,7 +535,7 @@ onUnmounted(() => {
                     :href="p.webUrl"
                     target="_blank"
                     rel="noopener noreferrer"
-                    class="badge badge-info interactive mono font-xs"
+                    class="badge badge-neutral interactive mono font-xs"
                     style="display: inline-flex; align-items: center; gap: 5px; text-decoration: none"
                     :title="`Open Web UI at ${p.webUrl}`"
                   >

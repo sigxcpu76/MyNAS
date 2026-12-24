@@ -759,7 +759,7 @@ function popoutHostTerminal() {
             class="ribbon-avatar-img"
             @error="failedVmIcons[currentVm.name] = true"
           />
-          <MdiIcon v-else :path="mdiMonitor" size="16" style="color: var(--accent-primary)" />
+          <MdiIcon v-else :path="mdiMonitor" size="16" style="color: var(--text-secondary)" />
         </div>
         <MdiIcon
           :path="mdiCircle"
@@ -795,7 +795,7 @@ function popoutHostTerminal() {
             class="ribbon-avatar-img"
             @error="failedLxcIcons[currentLxc.name] = true"
           />
-          <MdiIcon v-else :path="mdiCubeOutline" size="16" style="color: var(--accent-secondary)" />
+          <MdiIcon v-else :path="mdiCubeOutline" size="16" style="color: var(--text-secondary)" />
         </div>
         <MdiIcon
           v-if="currentLxc.state === 'FROZEN'"
@@ -826,7 +826,7 @@ function popoutHostTerminal() {
         >
           <MdiIcon :path="mdiArrowLeft" size="16" />
         </button>
-        <MdiIcon :path="mdiDatabase" size="16" style="color: var(--warning-text)" />
+        <MdiIcon :path="mdiDatabase" size="16" style="color: var(--text-secondary)" />
         <MdiIcon
           :path="mdiCircle"
           size="9"
@@ -861,7 +861,7 @@ function popoutHostTerminal() {
             class="ribbon-avatar-img"
             @error="failedDockerIcons[currentDocker.name] = true"
           />
-          <MdiIcon v-else :path="mdiDocker" size="16" style="color: var(--accent-primary, #38bdf8)" />
+          <MdiIcon v-else :path="mdiDocker" size="16" style="color: var(--text-secondary)" />
         </div>
         <MdiIcon
           :path="mdiCircle"
@@ -881,15 +881,15 @@ function popoutHostTerminal() {
 
       <!-- Collection / Node Section Identity -->
       <template v-else-if="nasState.activeTab === 'kvm'">
-        <MdiIcon :path="mdiMonitor" size="16" style="color: var(--accent-primary)" />
+        <MdiIcon :path="mdiMonitor" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Virtual Machines</span>
       </template>
       <template v-else-if="nasState.activeTab === 'lxc'">
-        <MdiIcon :path="mdiCubeOutline" size="16" style="color: var(--accent-secondary)" />
+        <MdiIcon :path="mdiCubeOutline" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">LXC Containers</span>
       </template>
       <template v-else-if="nasState.activeTab === 'docker'">
-        <MdiIcon :path="mdiLayers" size="16" style="color: var(--info-text)" />
+        <MdiIcon :path="mdiLayers" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Applications</span>
       </template>
       <template
@@ -901,7 +901,7 @@ function popoutHostTerminal() {
           nasState.activeTab === 'zfs'
         "
       >
-        <MdiIcon :path="mdiDatabase" size="16" style="color: var(--warning-text)" />
+        <MdiIcon :path="mdiDatabase" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Storage</span>
       </template>
       <template
@@ -911,23 +911,23 @@ function popoutHostTerminal() {
           nasState.activeTab === 'shares-webdav'
         "
       >
-        <MdiIcon :path="mdiFolderNetwork" size="16" style="color: var(--accent-primary)" />
+        <MdiIcon :path="mdiFolderNetwork" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Network Shares</span>
       </template>
       <template v-else-if="nasState.activeTab === 'identity'">
-        <MdiIcon :path="mdiAccountGroup" size="16" style="color: var(--accent-secondary)" />
+        <MdiIcon :path="mdiAccountGroup" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Users & Groups</span>
       </template>
       <template v-else-if="nasState.activeTab === 'cron'">
-        <MdiIcon :path="mdiCalendarClock" size="16" style="color: var(--accent-primary)" />
+        <MdiIcon :path="mdiCalendarClock" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">Scheduled Tasks</span>
       </template>
       <template v-else-if="nasState.activeTab === 'prerequisites'">
-        <MdiIcon :path="mdiCheckDecagram" size="16" style="color: var(--accent-primary)" />
+        <MdiIcon :path="mdiCheckDecagram" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">System Prerequisites</span>
       </template>
       <template v-else>
-        <MdiIcon :path="mdiServer" size="16" style="color: var(--accent-primary)" />
+        <MdiIcon :path="mdiServer" size="16" style="color: var(--text-secondary)" />
         <span class="ribbon-name">{{ nasState.systemTelemetry?.host?.hostname || 'nas01' }}</span>
       </template>
     </div>
@@ -1415,7 +1415,7 @@ function popoutHostTerminal() {
           :href="resolveWebUrl(currentDocker.webUiUrl)"
           target="_blank"
           rel="noopener noreferrer"
-          class="btn btn-icon-action btn-primary has-tooltip"
+          class="btn btn-icon-action btn-secondary has-tooltip"
           data-tooltip="Open Web UI"
           aria-label="Web UI"
         >
@@ -1632,15 +1632,21 @@ function popoutHostTerminal() {
 }
 
 .ribbon-actions .btn-success {
-  background: var(--btn-success-bg, var(--success));
-  color: var(--btn-success-text, #fff);
-  border-color: var(--btn-success-border, var(--success));
+  background: var(--btn-bg);
+  color: var(--success-text);
+  border-color: var(--btn-border);
+}
+
+.ribbon-actions .btn-success:hover:not(:disabled) {
+  background: var(--success-bg);
+  border-color: var(--success-border);
+  color: var(--success-text);
 }
 
 .ribbon-actions .btn-danger {
-  background: transparent;
-  color: var(--danger-text);
-  border-color: var(--danger-border);
+  background: var(--btn-bg);
+  color: var(--text-muted);
+  border-color: var(--btn-border);
 }
 
 .ribbon-actions .btn-danger:hover:not(:disabled) {

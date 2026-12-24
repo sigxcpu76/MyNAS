@@ -127,10 +127,10 @@ html[data-theme="clean-dark"] {
   --badge-neutral-text: #c7ced9;
   --badge-neutral-border: rgba(148, 163, 184, 0.25);
 
-  --badge-pool-bg: rgba(245, 158, 11, 0.12);
-  --badge-pool-text: #fcd34d;
-  --badge-pool-border: rgba(245, 158, 11, 0.35);
-  --badge-pool-hover-bg: rgba(245, 158, 11, 0.20);
+  --badge-pool-bg: rgba(148, 163, 184, 0.12);
+  --badge-pool-text: #c7ced9;
+  --badge-pool-border: rgba(148, 163, 184, 0.25);
+  --badge-pool-hover-bg: rgba(148, 163, 184, 0.20);
 
   --input-bg: #13161a;
   --input-border: #313741;
@@ -144,10 +144,10 @@ html[data-theme="clean-dark"] {
   --btn-border: #313741;
   --btn-text: #eef1f5;
   --btn-hover-bg: #22262d;
-  --btn-primary-bg: #3b82f6;
-  --btn-primary-border: #3b82f6;
+  --btn-primary-bg: #2563eb;
+  --btn-primary-border: #2563eb;
   --btn-primary-text: #ffffff;
-  --btn-primary-hover-bg: #2563eb;
+  --btn-primary-hover-bg: #1d4ed8;
   --btn-success-bg: #15803d;
   --btn-success-border: #15803d;
   --btn-success-text: #ffffff;
@@ -702,10 +702,10 @@ html[data-theme="clean-light"] {
   --badge-neutral-text: #344054;
   --badge-neutral-border: #d0d5dd;
 
-  --badge-pool-bg: #fffbeb;
-  --badge-pool-text: #92400e;
-  --badge-pool-border: #fcd34d;
-  --badge-pool-hover-bg: #fef3c7;
+  --badge-pool-bg: #f2f4f7;
+  --badge-pool-text: #344054;
+  --badge-pool-border: #d0d5dd;
+  --badge-pool-hover-bg: #e4e8ef;
 
   --input-bg: #ffffff;
   --input-border: #d6dce6;
@@ -1073,20 +1073,20 @@ html[data-theme="one-light"] {
   --border-color: var(--border-subtle);
 
   --fs-scale: 1;
-  --fs-xs: calc(11.5px * var(--fs-scale));
-  --fs-sm: calc(13px * var(--fs-scale));
-  --fs-base: calc(14.5px * var(--fs-scale));
-  --fs-md: calc(14px * var(--fs-scale));
+  --fs-xs: calc(12px * var(--fs-scale));
+  --fs-sm: calc(13.5px * var(--fs-scale));
+  --fs-base: calc(13.5px * var(--fs-scale));
+  --fs-md: calc(13.5px * var(--fs-scale));
   --fs-lg: calc(16px * var(--fs-scale));
-  --fs-xl: calc(18px * var(--fs-scale));
+  --fs-xl: calc(20px * var(--fs-scale));
   --fs-table-th: calc(12px * var(--fs-scale));
   --fs-table-td: calc(13.5px * var(--fs-scale));
   --fs-btn: calc(13.5px * var(--fs-scale));
-  --fs-btn-sm: calc(12.5px * var(--fs-scale));
-  --fs-btn-xs: calc(11.5px * var(--fs-scale));
+  --fs-btn-sm: calc(13.5px * var(--fs-scale));
+  --fs-btn-xs: calc(12px * var(--fs-scale));
   --fs-input: calc(13.5px * var(--fs-scale));
   --fs-badge: calc(12px * var(--fs-scale));
-  --fs-label: calc(12.5px * var(--fs-scale));
+  --fs-label: calc(12px * var(--fs-scale));
 }
 
 html[data-font-size="compact"] {

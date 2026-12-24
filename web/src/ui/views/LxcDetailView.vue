@@ -399,7 +399,7 @@ onBeforeUnmount(() => {
       <div class="grid-2">
         <!-- Live Real-Time Telemetry Card -->
         <div class="card detail-card">
-          <div class="card-header" style="display: flex; align-items: center; gap: 12px">
+          <div class="card-header" style="display: flex; align-items: center; justify-content: flex-start; gap: 12px">
             <div
               v-if="container && getLxcContainerIcon(container) && !failedIcon"
               class="lxc-detail-header-icon-box"
@@ -412,7 +412,7 @@ onBeforeUnmount(() => {
               />
             </div>
             <div v-else class="lxc-detail-header-icon-box">
-              <MdiIcon :path="mdiCubeOutline" size="24" style="color: var(--accent-secondary, #c084fc)" />
+              <MdiIcon :path="mdiCubeOutline" size="24" style="color: var(--text-secondary)" />
             </div>
             <div>
               <h3 class="card-title">{{ container?.containerName || cleanContainerName }}</h3>

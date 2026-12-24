@@ -33,14 +33,16 @@ const uptime = computed(() => formatUptime(telemetry.value?.host?.uptimeSeconds 
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 7px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
   user-select: none;
-  background: var(--bg-surface-elevated, var(--bg-surface));
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  color: var(--text-secondary);
 }
 
 .sr-only {
@@ -56,20 +58,16 @@ const uptime = computed(() => formatUptime(telemetry.value?.host?.uptimeSeconds 
 }
 
 .system-topbar-btn:hover {
-  transform: translateY(-1px);
-  border-color: var(--accent-primary);
-  filter: brightness(1.06);
-}
-
-.system-topbar-btn:active {
-  transform: translateY(0);
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
+  color: var(--text-primary);
 }
 
 .indicator-icon {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-primary);
+  color: inherit;
 }
 
 .btn-text {

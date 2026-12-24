@@ -1,6 +1,16 @@
 import { defineConfig } from 'vite';
 import vue from '@vitejs/plugin-vue';
 
+function quantizeFontPx(px: number): number {
+  if (px <= 10.5) return 11;
+  if (px <= 12) return 12;
+  if (px <= 14.5) return 13.5;
+  if (px <= 17) return 16;
+  if (px <= 19) return 18;
+  if (px <= 22) return 20;
+  return px;
+}
+
 function typographyScalePlugin() {
   return {
     name: 'typography-scale-plugin',
@@ -11,7 +21,7 @@ function typographyScalePlugin() {
 
       const transformed = code.replace(
         /font-size:\s*([0-9]+(?:\.[0-9]+)?)px(?!\s*\*)/g,
-        'font-size: calc($1px * var(--fs-scale, 1))'
+        (_match, raw) => `font-size: calc(${quantizeFontPx(parseFloat(raw))}px * var(--fs-scale, 1))`
       );
       return {
         code: transformed,

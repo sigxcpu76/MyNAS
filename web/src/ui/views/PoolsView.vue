@@ -1075,7 +1075,7 @@ function viewPoolDatasets(poolName: string) {
         </div>
       </div>
       <button
-        class="btn btn-sm btn-primary"
+        class="btn btn-sm btn-secondary"
         :disabled="importingPool"
         @click="importDiscoveredPool(unp.poolName)"
       >
@@ -1147,8 +1147,8 @@ function viewPoolDatasets(poolName: string) {
           <div style="display: flex; align-items: center; gap: 10px; min-width: 0">
             <MdiIcon
               :path="(p.poolName || p.name.replace(/^zfsPools\//, '')) === nasState.systemConfig?.mainPool ? mdiDatabaseCheck : mdiDatabase"
-              size="24"
-              :style="{ color: (p.poolName || p.name.replace(/^zfsPools\//, '')) === nasState.systemConfig?.mainPool ? 'var(--accent-primary)' : 'var(--text-secondary)' }"
+              size="20"
+              style="color: var(--text-secondary)"
             />
             <div style="min-width: 0">
               <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap">
@@ -1184,10 +1184,10 @@ function viewPoolDatasets(poolName: string) {
         </div>
 
         <!-- Layout & Devices Info Tag -->
-        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; margin-top: 14px; padding: 6px 10px; background: var(--bg-tertiary); border-radius: 6px; border: 1px solid var(--border-subtle)">
+        <div style="display: flex; align-items: center; justify-content: space-between; font-size: 11.5px; margin-top: 14px; padding: 6px 10px; background: var(--bg-subtle, var(--bg-tertiary)); border-radius: 6px; border: 1px solid var(--border-subtle)">
           <div style="display: flex; align-items: center; gap: 6px">
             <span style="color: var(--text-muted)">Topology:</span>
-            <span class="badge badge-info mono" style="font-size: 10px; padding: 1px 6px">
+            <span class="badge badge-neutral mono" style="font-size: 10px; padding: 1px 6px">
               {{ (p.vdevLayout || 'stripe').toUpperCase() }}
             </span>
           </div>
@@ -1216,8 +1216,8 @@ function viewPoolDatasets(poolName: string) {
             <span
               class="mono"
               :style="{
-                color: p.capacityPercent > 85 ? 'var(--danger)' : p.capacityPercent > 70 ? 'var(--warning)' : 'var(--accent-primary)',
-                fontWeight: 700,
+                color: p.capacityPercent > 85 ? 'var(--danger-text)' : p.capacityPercent > 75 ? 'var(--warning-text)' : 'var(--text-primary)',
+                fontWeight: 600,
                 fontSize: '13px'
               }"
             >
@@ -1231,14 +1231,14 @@ function viewPoolDatasets(poolName: string) {
               class="capacity-fill"
               :style="{
                 width: `${Math.min(100, p.capacityPercent)}%`,
-                background: p.capacityPercent > 85 ? 'var(--danger)' : p.capacityPercent > 70 ? 'var(--warning)' : 'var(--accent-primary)'
+                background: p.capacityPercent > 85 ? 'var(--danger)' : p.capacityPercent > 75 ? 'var(--warning)' : 'var(--text-muted)'
               }"
             ></div>
           </div>
 
           <div style="display: flex; justify-content: space-between; font-size: 11px; color: var(--text-muted)">
             <span>Free: <strong class="mono" style="color: var(--text-secondary)">{{ formatBytes(p.freeBytes) }}</strong></span>
-            <span>Frag: <strong class="mono" style="color: var(--purple-text)">{{ p.fragmentationPercent }}%</strong></span>
+            <span>Frag: <strong class="mono" :style="{ color: p.fragmentationPercent >= 50 ? 'var(--warning-text)' : 'var(--text-secondary)' }">{{ p.fragmentationPercent }}%</strong></span>
           </div>
         </div>
 
@@ -1271,7 +1271,7 @@ function viewPoolDatasets(poolName: string) {
               Details
             </button>
             <button
-              class="btn btn-sm btn-primary"
+              class="btn btn-sm btn-secondary"
               title="View Child Datasets in this pool"
               @click="viewPoolDatasets(p.name)"
             >
@@ -1314,7 +1314,7 @@ function viewPoolDatasets(poolName: string) {
               <MdiIcon :path="mdiDatabaseExportOutline" size="14" />
             </button>
             <button
-              class="btn btn-danger btn-sm btn-icon"
+              class="btn btn-sm btn-icon pool-delete-btn"
               title="Destroy Pool"
               @click="handleDeletePool(p.name)"
             >
@@ -2687,7 +2687,7 @@ function viewPoolDatasets(poolName: string) {
   padding: 18px 20px;
   display: flex;
   flex-direction: column;
-  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+  transition: border-color 0.15s ease;
   position: relative;
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
@@ -2695,13 +2695,21 @@ function viewPoolDatasets(poolName: string) {
 }
 
 .pool-card:hover {
-  border-color: rgba(6, 182, 212, 0.4);
-  box-shadow: 0 4px 14px rgba(0, 0, 0, 0.2);
+  border-color: var(--border-strong);
 }
 
 .pool-card.is-main-pool {
-  border-color: rgba(6, 182, 212, 0.45);
-  box-shadow: 0 0 14px rgba(6, 182, 212, 0.08);
+  border-color: var(--border-default, var(--border-strong));
+}
+
+.pool-delete-btn {
+  color: var(--text-muted);
+}
+
+.pool-delete-btn:hover:not(:disabled) {
+  color: var(--danger-text);
+  border-color: var(--danger-border);
+  background: var(--danger-bg);
 }
 
 .pool-card-header {
@@ -2734,7 +2742,7 @@ function viewPoolDatasets(poolName: string) {
 }
 
 .metric-box {
-  background: var(--bg-tertiary);
+  background: var(--bg-subtle, var(--bg-tertiary));
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   padding: 6px 10px;
@@ -2772,10 +2780,10 @@ function viewPoolDatasets(poolName: string) {
 }
 
 .badge-main-pool {
-  background: rgba(6, 182, 212, 0.12);
-  color: var(--accent-primary);
-  border: 1px solid rgba(6, 182, 212, 0.35);
-  font-weight: 700;
+  background: var(--badge-neutral-bg);
+  color: var(--text-secondary);
+  border: 1px solid var(--badge-neutral-border);
+  font-weight: 600;
   letter-spacing: 0.03em;
   font-size: 10px;
   padding: 2px 7px;

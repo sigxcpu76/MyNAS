@@ -245,7 +245,7 @@ const nodeStatusDot = computed(() => {
           @keydown.enter.prevent="handleSelect('node:local', 'overview')"
           @keydown.space.prevent="handleSelect('node:local', 'overview')"
         >
-          <MdiIcon :path="mdiServer" size="16" style="color: var(--accent-primary)" />
+          <MdiIcon :path="mdiServer" size="16" style="color: var(--text-secondary)" />
           <span class="tree-label node-name">
             {{ hostname }}
             <span v-if="defaultIp" class="tree-ip mono font-xs">({{ defaultIp }})</span>
@@ -283,7 +283,7 @@ const nodeStatusDot = computed(() => {
                   class="chevron-icon"
                 />
               </span>
-              <MdiIcon :path="mdiDatabase" size="15" style="color: var(--warning-text)" />
+              <MdiIcon :path="mdiDatabase" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">Storage</span>
               <span class="nav-badge font-xs">{{ nasState.pools.length }}</span>
             </div>
@@ -303,15 +303,15 @@ const nodeStatusDot = computed(() => {
               >
                 <MdiIcon
                   :path="mdiCircle"
-                  size="9"
+                  size="7"
                   :style="{
                     color:
                       p.state === 'ONLINE'
-                        ? 'var(--success)'
+                        ? 'var(--success-text)'
                         : p.state === 'DEGRADED'
-                        ? 'var(--warning)'
-                        : 'var(--danger)',
-                    opacity: p.state === 'ONLINE' ? 1 : 0.9,
+                        ? 'var(--warning-text)'
+                        : 'var(--danger-text)',
+                    opacity: p.state === 'ONLINE' ? 0.75 : 0.9,
                   }"
                   :title="`Status: ${(p.state || 'ONLINE').toLowerCase()}`"
                 />
@@ -412,7 +412,7 @@ const nodeStatusDot = computed(() => {
                   class="chevron-icon"
                 />
               </span>
-              <MdiIcon :path="mdiMonitor" size="15" style="color: var(--accent-primary)" />
+              <MdiIcon :path="mdiMonitor" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">Virtual Machines</span>
               <span class="nav-badge font-xs">{{ nasState.vms.length }}</span>
             </div>
@@ -455,7 +455,7 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': vm.state !== 'RUNNING' }"
-                  style="color: var(--accent-primary)"
+                  style="color: var(--text-muted)"
                   :title="`Status: ${vm.state === 'RUNNING' ? 'running' : 'stopped'}`"
                 />
                 <span
@@ -492,7 +492,7 @@ const nodeStatusDot = computed(() => {
                   class="chevron-icon"
                 />
               </span>
-              <MdiIcon :path="mdiCubeOutline" size="15" style="color: var(--accent-secondary)" />
+              <MdiIcon :path="mdiCubeOutline" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">LXC Containers</span>
               <span class="nav-badge font-xs">{{ nasState.lxcContainers.length }}</span>
             </div>
@@ -535,7 +535,7 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': c.state !== 'RUNNING' }"
-                  style="color: var(--accent-secondary)"
+                  style="color: var(--text-muted)"
                   :title="`Status: ${(c.state || 'stopped').toLowerCase()}`"
                 />
                 <span
@@ -579,7 +579,7 @@ const nodeStatusDot = computed(() => {
                   class="chevron-icon"
                 />
               </span>
-              <MdiIcon :path="mdiLayers" size="15" style="color: var(--info-text)" />
+              <MdiIcon :path="mdiLayers" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">Docker Apps</span>
               <span class="nav-badge font-xs">{{ nasState.dockerApps.length }}</span>
             </div>
@@ -622,7 +622,7 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': a.state !== 'RUNNING' }"
-                  style="color: var(--info-text)"
+                  style="color: var(--text-muted)"
                   :title="`Status: ${(a.state || 'stopped').toLowerCase()}`"
                 />
                 <span
@@ -659,7 +659,7 @@ const nodeStatusDot = computed(() => {
                   class="chevron-icon"
                 />
               </span>
-              <MdiIcon :path="mdiFolderNetwork" size="15" style="color: var(--accent-primary)" />
+              <MdiIcon :path="mdiFolderNetwork" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">Shares</span>
               <span class="nav-badge font-xs">
                 {{ nasState.cifsShares.length + nasState.webdavShares.length }}
@@ -711,7 +711,7 @@ const nodeStatusDot = computed(() => {
               @keydown.enter.prevent="handleSelect('node:cron', 'cron')"
               @keydown.space.prevent="handleSelect('node:cron', 'cron')"
             >
-              <MdiIcon :path="mdiCalendarClock" size="15" style="color: var(--accent-primary)" />
+              <MdiIcon :path="mdiCalendarClock" size="15" style="color: var(--text-muted)" />
               <span class="tree-label">Scheduled Tasks</span>
               <span class="nav-badge font-xs" style="margin-left: auto">{{ nasState.cronJobs.length }}</span>
             </div>
@@ -777,8 +777,8 @@ const nodeStatusDot = computed(() => {
   background: var(--input-bg);
   border: 1px solid var(--border-default, var(--border-subtle));
   border-radius: 6px;
-  padding: 5px 26px 5px 28px;
-  font-size: 12.5px;
+  padding: 5px 26px 5px 30px !important;
+  font-size: 13.5px;
   color: var(--text-primary);
   outline: none;
   transition: border-color 0.15s ease, box-shadow 0.15s ease;
@@ -822,7 +822,7 @@ const nodeStatusDot = computed(() => {
   border: 1px solid transparent;
   border-radius: 6px;
   cursor: pointer;
-  font-size: 12.5px;
+  font-size: 13.5px;
   color: var(--text-secondary);
   transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   white-space: nowrap;
@@ -836,9 +836,9 @@ const nodeStatusDot = computed(() => {
 }
 
 .tree-row.selected {
-  background: var(--accent-bg-subtle);
-  border-color: var(--accent-border, var(--accent-primary));
-  color: var(--accent-text, var(--accent-primary));
+  background: var(--bg-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
   font-weight: 600;
 }
 
@@ -846,7 +846,7 @@ const nodeStatusDot = computed(() => {
   background: transparent;
   border: 1px solid transparent;
   font-weight: 600;
-  font-size: 12px;
+  font-size: 13.5px;
   color: var(--text-primary);
   padding: 5px 6px;
 }
@@ -861,9 +861,9 @@ const nodeStatusDot = computed(() => {
 }
 
 .tree-header-row.selected {
-  background: var(--accent-bg-subtle);
-  border-color: var(--accent-border, var(--accent-primary));
-  color: var(--accent-text, var(--accent-primary));
+  background: var(--bg-hover);
+  border-color: var(--border-subtle);
+  color: var(--text-primary);
 }
 
 .chevron-btn {
@@ -953,10 +953,10 @@ const nodeStatusDot = computed(() => {
 }
 
 .font-sm {
-  font-size: 12.5px;
+  font-size: 13.5px;
 }
 
 .font-xs {
-  font-size: 11.5px;
+  font-size: 12px;
 }
 </style>

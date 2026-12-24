@@ -484,10 +484,11 @@ onMounted(() => {
         <!-- Main Pool Badge Indicator -->
         <div
           v-if="nasState.systemConfig?.mainPool"
-          class="badge badge-main-pool hide-mobile"
+          class="appliance-node-chip hide-mobile"
+          style="display: inline-flex; align-items: center; gap: 5px"
           :title="`Designated Main Storage Pool: ${nasState.systemConfig.mainPool.replace(/^zfsPools\//, '')}`"
         >
-          <MdiIcon :path="mdiDatabaseCheck" size="13" style="color: var(--accent-primary)" />
+          <MdiIcon :path="mdiDatabaseCheck" size="13" style="color: var(--text-muted)" />
           <span>Main Pool: {{ nasState.systemConfig.mainPool.replace(/^zfsPools\//, '') }}</span>
         </div>
         <button
@@ -538,16 +539,17 @@ onMounted(() => {
         </button>
 
         <button
-          class="btn btn-xs"
-          :class="[
-            nasState.systemUpdate?.updateAvailable ? 'btn-warning' : 'btn-secondary',
-            { 'hide-mobile': viewMode !== 'desktop' }
-          ]"
-          style="display: inline-flex; align-items: center; gap: 4px; font-weight: 500"
+          class="btn btn-xs btn-secondary"
+          :class="{ 'hide-mobile': viewMode !== 'desktop' }"
+          style="display: inline-flex; align-items: center; gap: 5px; font-weight: 500"
           :title="nasState.systemUpdate?.updateAvailable ? 'Software update is available! Click to inspect and apply.' : 'Check for Software Updates'"
           @click="showUpdateModal = true"
         >
-          <MdiIcon :path="mdiUpdate" size="14" />
+          <span
+            v-if="nasState.systemUpdate?.updateAvailable"
+            style="width: 6px; height: 6px; border-radius: 50%; background: var(--warning-text); flex-shrink: 0"
+          />
+          <MdiIcon v-else :path="mdiUpdate" size="14" style="color: var(--text-muted)" />
           <span>{{ nasState.systemUpdate?.updateAvailable ? `Update ${nasState.systemUpdate.latestVersion}` : 'Updates' }}</span>
         </button>
 

@@ -39,26 +39,26 @@ withDefaults(
       <g transform="translate(8, 9)">
         <!-- Drive 1 -->
         <rect x="0" y="0" width="48" height="9" rx="2.5" fill="var(--bg-elevated, #22262d)" stroke="var(--border-subtle, #262a31)" stroke-width="1" />
-        <circle cx="5.5" cy="4.5" r="1.6" fill="var(--accent-primary, #3b82f6)" />
-        <circle cx="10.5" cy="4.5" r="1.1" fill="var(--success-text, #6ee7b7)" />
-        <line x1="16" y1="4.5" x2="43" y2="4.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.7" />
+        <circle cx="5.5" cy="4.5" r="1.5" fill="var(--text-secondary, #b4bcc8)" />
+        <circle cx="10.5" cy="4.5" r="1.1" fill="var(--text-muted, #848e9c)" />
+        <line x1="16" y1="4.5" x2="43" y2="4.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.65" />
 
         <!-- Drive 2 -->
         <rect x="0" y="12" width="48" height="9" rx="2.5" fill="var(--bg-elevated, #22262d)" stroke="var(--border-subtle, #262a31)" stroke-width="1" />
-        <circle cx="5.5" cy="16.5" r="1.6" fill="var(--accent-primary, #3b82f6)" />
-        <circle cx="10.5" cy="16.5" r="1.1" fill="var(--success-text, #6ee7b7)" />
-        <line x1="16" y1="16.5" x2="43" y2="16.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.7" />
+        <circle cx="5.5" cy="16.5" r="1.5" fill="var(--text-secondary, #b4bcc8)" />
+        <circle cx="10.5" cy="16.5" r="1.1" fill="var(--text-muted, #848e9c)" />
+        <line x1="16" y1="16.5" x2="43" y2="16.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.65" />
 
         <!-- Drive 3 -->
         <rect x="0" y="24" width="48" height="9" rx="2.5" fill="var(--bg-elevated, #22262d)" stroke="var(--border-subtle, #262a31)" stroke-width="1" />
-        <circle cx="5.5" cy="28.5" r="1.6" fill="var(--accent-primary, #3b82f6)" />
-        <circle cx="10.5" cy="28.5" r="1.1" fill="var(--success-text, #6ee7b7)" />
-        <line x1="16" y1="28.5" x2="43" y2="28.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.7" />
+        <circle cx="5.5" cy="28.5" r="1.5" fill="var(--text-secondary, #b4bcc8)" />
+        <circle cx="10.5" cy="28.5" r="1.1" fill="var(--text-muted, #848e9c)" />
+        <line x1="16" y1="28.5" x2="43" y2="28.5" stroke="var(--text-muted, #848e9c)" stroke-width="1.2" stroke-linecap="round" stroke-dasharray="2 3" opacity="0.65" />
       </g>
 
       <!-- NaN Badge Baseplate -->
-      <rect x="12" y="44" width="40" height="14" rx="4" fill="var(--accent-primary, #3b82f6)" />
-      <text x="32" y="54.2" fill="var(--accent-contrast, #ffffff)" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.8">NaN</text>
+      <rect x="12" y="44" width="40" height="14" rx="4" fill="var(--bg-elevated, #22262d)" stroke="var(--border-default, #313741)" stroke-width="1" />
+      <text x="32" y="54.2" fill="var(--text-primary, #eef1f5)" font-family="Inter, system-ui, -apple-system, sans-serif" font-size="9.5" font-weight="700" text-anchor="middle" letter-spacing="0.8">NaN</text>
     </svg>
 
     <div v-if="showText" class="nan-text-group">

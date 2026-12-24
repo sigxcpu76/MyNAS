@@ -78,12 +78,14 @@ const tooltipText = computed(() => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 5px 7px;
+  width: 28px;
+  height: 28px;
+  padding: 0;
   border-radius: 6px;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
   user-select: none;
-  border: 1px solid transparent;
+  border: 1px solid var(--border-subtle);
 }
 
 .sr-only {
@@ -99,26 +101,23 @@ const tooltipText = computed(() => {
 }
 
 .prereq-topbar-btn:hover {
-  transform: translateY(-1px);
-  filter: brightness(1.08);
-}
-
-.prereq-topbar-btn:active {
-  transform: translateY(0);
-}
-
-/* Green Status */
-.btn-green {
-  background: var(--success-bg, rgba(158, 206, 106, 0.15));
-  border-color: var(--success-border, rgba(158, 206, 106, 0.35));
+  background: var(--bg-hover);
+  border-color: var(--border-strong);
   color: var(--text-primary);
 }
+
+/* Green Status — quiet neutral chrome when healthy */
+.btn-green {
+  background: var(--bg-surface);
+  border-color: var(--border-subtle);
+  color: var(--text-secondary);
+}
 .btn-green .indicator-icon {
-  color: var(--success-text, #9ece6a);
+  color: inherit;
 }
 .pill-green {
-  background: rgba(158, 206, 106, 0.25);
-  color: var(--success-text, #9ece6a);
+  background: var(--success-bg);
+  color: var(--success-text);
 }
 
 /* Amber Status */
