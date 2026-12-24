@@ -448,8 +448,8 @@ onUnmounted(() => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
   display: flex;
   align-items: center;
   justify-content: center;

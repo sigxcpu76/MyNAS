@@ -683,9 +683,9 @@ const isDegraded = computed(() => {
 }
 
 .mobile-detail-tab.active {
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
-  border-color: var(--accent-primary, #38bdf8);
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
+  border-color: var(--accent-primary);
 }
 
 .mobile-detail-wrap {

@@ -482,9 +482,9 @@ function switchDetailTab(tab: 'details' | 'logs') {
 }
 
 .filter-pill.active {
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
-  border-color: var(--accent-primary, #38bdf8);
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
+  border-color: var(--accent-primary);
 }
 
 .apps-card-list {

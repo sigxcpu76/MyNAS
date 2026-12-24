@@ -898,8 +898,8 @@ async function handleSave() {
 }
 
 .m-seg-btn.active {
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
 }
 
 .m-alert-banner {
@@ -994,9 +994,9 @@ async function handleSave() {
 }
 
 .m-service-pill.active {
-  background: var(--accent-primary, #38bdf8);
-  border-color: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
 }
 
 .m-service-add {
@@ -1258,9 +1258,9 @@ async function handleSave() {
 }
 
 .m-preset-chip.active {
-  background: var(--accent-primary, #38bdf8);
-  border-color: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  border-color: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
 }
 
 .m-empty-hint {

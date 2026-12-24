@@ -58,42 +58,46 @@ describe('Theming System', () => {
     document.documentElement.removeAttribute('data-mode');
   });
 
-  it('provides 4 dark themes and 3 light themes with Tokyo Night required', () => {
-    expect(THEMES).toHaveLength(7);
-    expect(darkThemes.value).toHaveLength(4);
-    expect(lightThemes.value).toHaveLength(3);
+  it('provides 5 dark themes and 4 light themes with Clean Dark default and Tokyo Night preserved', () => {
+    expect(THEMES).toHaveLength(9);
+    expect(darkThemes.value).toHaveLength(5);
+    expect(lightThemes.value).toHaveLength(4);
 
-    // Dark themes must include Tokyo Night and Graphite
+    // Dark themes include Clean Dark (default) plus existing developer themes
     const darkIds = darkThemes.value.map((t) => t.id);
+    expect(darkIds).toContain('clean-dark');
     expect(darkIds).toContain('tokyo-night');
     expect(darkIds).toContain('catppuccin-mocha');
     expect(darkIds).toContain('github-dark');
     expect(darkIds).toContain('graphite');
 
-    // Light themes
+    // Light themes include Clean Light plus existing light themes
     const lightIds = lightThemes.value.map((t) => t.id);
+    expect(lightIds).toContain('clean-light');
     expect(lightIds).toContain('github-light');
     expect(lightIds).toContain('catppuccin-latte');
     expect(lightIds).toContain('one-light');
   });
 
-  it('applies theme and updates DOM attributes & localStorage', () => {
-    applyTheme('tokyo-night');
-    expect(activeThemeId.value).toBe('tokyo-night');
-    expect(activeTheme.value.name).toBe('Tokyo Night');
+  it('applies theme and updates DOM attributes, dark class & localStorage', () => {
+    applyTheme('clean-dark');
+    expect(activeThemeId.value).toBe('clean-dark');
+    expect(activeTheme.value.name).toBe('Clean Dark');
     expect(isDarkMode.value).toBe(true);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('tokyo-night');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('clean-dark');
     expect(document.documentElement.getAttribute('data-mode')).toBe('dark');
-    expect(localStorageMock.getItem(THEME_STORAGE_KEY)).toBe('tokyo-night');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
+    expect(localStorageMock.getItem(THEME_STORAGE_KEY)).toBe('clean-dark');
 
     // Switch to light theme
-    applyTheme('github-light');
-    expect(activeThemeId.value).toBe('github-light');
-    expect(activeTheme.value.name).toBe('GitHub Light');
+    applyTheme('clean-light');
+    expect(activeThemeId.value).toBe('clean-light');
+    expect(activeTheme.value.name).toBe('Clean Light');
     expect(isDarkMode.value).toBe(false);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('github-light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('clean-light');
     expect(document.documentElement.getAttribute('data-mode')).toBe('light');
-    expect(localStorageMock.getItem(THEME_STORAGE_KEY)).toBe('github-light');
+    expect(document.documentElement.classList.contains('dark')).toBe(false);
+    expect(localStorageMock.getItem(THEME_STORAGE_KEY)).toBe('clean-light');
   });
 
   it('restores theme from localStorage upon initialization', () => {
@@ -106,16 +110,38 @@ describe('Theming System', () => {
     expect(document.documentElement.getAttribute('data-theme')).toBe('catppuccin-latte');
   });
 
-  it('falls back to tokyo-night when storage is empty or invalid', () => {
+  it('falls back to clean-dark when storage is empty or invalid', () => {
     localStorageMock.setItem(THEME_STORAGE_KEY, 'non-existent-theme');
     initTheme();
 
-    expect(activeThemeId.value).toBe('tokyo-night');
+    expect(activeThemeId.value).toBe('clean-dark');
     expect(isDarkMode.value).toBe(true);
-    expect(document.documentElement.getAttribute('data-theme')).toBe('tokyo-night');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('clean-dark');
+    expect(document.documentElement.classList.contains('dark')).toBe(true);
   });
 
   describe('Dark Theme Contrast Verification (WCAG AA/AAA)', () => {
+    it('verifies Clean Dark default theme contrast exceeds WCAG AA (>= 4.5:1) and AAA (>= 7.0:1 for primary text)', () => {
+      const surface = '#1b1e23';
+      const base = '#111316';
+
+      const primary = '#eef1f5';
+      const secondary = '#b4bcc8';
+      const muted = '#848e9c';
+      const accentText = '#93c5fd';
+      const successText = '#6ee7b7';
+      const warningText = '#fcd34d';
+      const dangerText = '#fca5a5';
+
+      expect(getContrastRatio(primary, surface)).toBeGreaterThanOrEqual(14.0);
+      expect(getContrastRatio(primary, base)).toBeGreaterThanOrEqual(16.0);
+      expect(getContrastRatio(secondary, surface)).toBeGreaterThanOrEqual(8.5);
+      expect(getContrastRatio(muted, surface)).toBeGreaterThanOrEqual(4.8);
+      expect(getContrastRatio(accentText, surface)).toBeGreaterThanOrEqual(8.0);
+      expect(getContrastRatio(successText, surface)).toBeGreaterThanOrEqual(10.0);
+      expect(getContrastRatio(warningText, surface)).toBeGreaterThanOrEqual(10.0);
+      expect(getContrastRatio(dangerText, surface)).toBeGreaterThanOrEqual(7.0);
+    });
     it('verifies Graphite muted dark theme contrast exceeds WCAG AA (>= 4.5:1) and AAA (>= 7.0:1 for primary text)', () => {
       const surface = '#1a1c20';
       const base = '#141518';
@@ -144,6 +170,29 @@ describe('Theming System', () => {
   });
 
   describe('Light Theme Contrast Verification (WCAG AA/AAA)', () => {
+    it('verifies Clean Light contrast exceeds WCAG AA (>= 4.5:1) and AAA (>= 7.0:1 for primary text)', () => {
+      const surface = '#ffffff';
+      const base = '#f4f6f9';
+
+      const primary = '#111827';
+      const secondary = '#434d5b';
+      const muted = '#667085';
+      const accent = '#1d4ed8';
+      const success = '#166534';
+      const warning = '#92400e';
+      const danger = '#991b1b';
+
+      expect(getContrastRatio(primary, surface)).toBeGreaterThanOrEqual(17.0);
+      expect(getContrastRatio(primary, base)).toBeGreaterThanOrEqual(15.0);
+      expect(getContrastRatio(secondary, surface)).toBeGreaterThanOrEqual(8.0);
+      expect(getContrastRatio(muted, surface)).toBeGreaterThanOrEqual(4.8);
+      expect(getContrastRatio(accent, surface)).toBeGreaterThanOrEqual(6.5);
+      expect(getContrastRatio('#ffffff', accent)).toBeGreaterThanOrEqual(6.5);
+      expect(getContrastRatio(success, surface)).toBeGreaterThanOrEqual(7.0);
+      expect(getContrastRatio(warning, surface)).toBeGreaterThanOrEqual(6.5);
+      expect(getContrastRatio(danger, surface)).toBeGreaterThanOrEqual(8.0);
+    });
+
     it('verifies GitHub Light contrast exceeds WCAG AA (>= 4.5:1) and AAA (>= 7.0:1 for primary text)', () => {
       const surface = '#ffffff';
       const base = '#f6f8fa';

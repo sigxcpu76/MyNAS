@@ -19,12 +19,12 @@ Object.defineProperty(window, 'localStorage', {
 describe('ThemeSelector Component', () => {
   beforeEach(() => {
     localStorageMock.clear();
-    applyTheme('tokyo-night');
+    applyTheme('clean-dark');
   });
 
   it('renders current theme label and dark mode icon', () => {
     const wrapper = mount(ThemeSelector);
-    expect(wrapper.find('.theme-active-name').text()).toBe('Tokyo Night');
+    expect(wrapper.find('.theme-active-name').text()).toBe('Clean Dark');
     expect(wrapper.find('.theme-dropdown-menu').exists()).toBe(false);
   });
 
@@ -37,27 +37,27 @@ describe('ThemeSelector Component', () => {
 
     // Verify sections for Dark and Light themes
     const options = wrapper.findAll('.theme-option');
-    expect(options).toHaveLength(7);
+    expect(options).toHaveLength(9);
 
     await btn.trigger('click');
     expect(wrapper.find('.theme-dropdown-menu').exists()).toBe(false);
   });
 
-  it('switches to a light theme when clicked', async () => {
+  it('switches to Clean Light when clicked', async () => {
     const wrapper = mount(ThemeSelector);
     await wrapper.find('.theme-toggle-btn').trigger('click');
 
     const options = wrapper.findAll('.theme-option');
-    const ghLight = options.find((opt) => opt.text().includes('GitHub Light'));
-    expect(ghLight).toBeDefined();
+    const cleanLight = options.find((opt) => opt.text().includes('Clean Light'));
+    expect(cleanLight).toBeDefined();
 
-    await ghLight!.trigger('click');
+    await cleanLight!.trigger('click');
 
-    expect(activeThemeId.value).toBe('github-light');
-    expect(document.documentElement.getAttribute('data-theme')).toBe('github-light');
+    expect(activeThemeId.value).toBe('clean-light');
+    expect(document.documentElement.getAttribute('data-theme')).toBe('clean-light');
     expect(document.documentElement.getAttribute('data-mode')).toBe('light');
     expect(wrapper.find('.theme-dropdown-menu').exists()).toBe(false);
-    expect(wrapper.find('.theme-active-name').text()).toBe('GitHub Light');
+    expect(wrapper.find('.theme-active-name').text()).toBe('Clean Light');
   });
 
   it('switches to Tokyo Night theme', async () => {

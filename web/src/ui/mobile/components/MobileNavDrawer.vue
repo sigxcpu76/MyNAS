@@ -247,12 +247,12 @@ function handleSwitchToDesktop() {
   align-items: center;
   gap: 12px;
   padding: 10px 12px;
-  border-radius: 12px;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.15) 0%, rgba(129, 140, 248, 0.15) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.35);
+  border-radius: 10px;
+  background: var(--accent-bg-subtle);
+  border: 1px solid var(--accent-border, var(--border-subtle));
   cursor: pointer;
   touch-action: manipulation;
-  transition: transform 0.1s ease;
+  transition: background-color 0.14s ease;
 }
 
 .pwa-drawer-tile:active {
@@ -263,8 +263,9 @@ function handleSwitchToDesktop() {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(56, 189, 248, 0.2);
-  color: var(--accent-primary, #38bdf8);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border, var(--border-subtle));
+  color: var(--accent-text, var(--accent-primary));
   display: flex;
   align-items: center;
   justify-content: center;

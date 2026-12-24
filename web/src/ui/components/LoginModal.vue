@@ -48,8 +48,8 @@ async function handleLogin() {
 
       <div
         style="
-          background: rgba(56, 189, 248, 0.08);
-          border: 1px solid rgba(56, 189, 248, 0.25);
+          background: var(--info-bg);
+          border: 1px solid var(--info-border);
           border-radius: 8px;
           padding: 10px 12px;
           margin-bottom: 16px;

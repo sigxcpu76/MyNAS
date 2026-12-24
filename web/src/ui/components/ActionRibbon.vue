@@ -1518,8 +1518,9 @@ function popoutHostTerminal() {
 }
 
 .ribbon-name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 14.5px;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
   max-width: 240px;
   white-space: nowrap;
@@ -1613,50 +1614,49 @@ function popoutHostTerminal() {
 }
 
 .ribbon-actions .btn-icon-action {
-  width: 36px;
-  height: 36px;
-  min-width: 36px;
+  width: 34px;
+  height: 34px;
+  min-width: 34px;
   padding: 0;
   border-radius: 8px;
   display: inline-flex;
   align-items: center;
   justify-content: center;
   text-decoration: none !important;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.12);
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, transform 0.12s ease, box-shadow 0.12s ease;
+  box-shadow: none;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
 }
 
 .ribbon-actions .btn-icon-action:hover:not(:disabled) {
-  transform: translateY(-1px);
-  box-shadow: 0 3px 8px rgba(0, 0, 0, 0.22);
+  border-color: var(--border-strong);
 }
 
 .ribbon-actions .btn-success {
-  background: var(--success);
-  color: #fff;
-  border-color: var(--success);
+  background: var(--btn-success-bg, var(--success));
+  color: var(--btn-success-text, #fff);
+  border-color: var(--btn-success-border, var(--success));
 }
 
 .ribbon-actions .btn-danger {
-  background: rgba(239, 68, 68, 0.14);
-  color: var(--danger);
-  border-color: rgba(239, 68, 68, 0.35);
+  background: transparent;
+  color: var(--danger-text);
+  border-color: var(--danger-border);
 }
 
 .ribbon-actions .btn-danger:hover:not(:disabled) {
-  background: var(--danger);
-  color: #fff;
-  border-color: var(--danger);
+  background: var(--danger-bg);
+  color: var(--danger-text);
+  border-color: var(--danger-border);
 }
 
 .ribbon-actions .btn-secondary {
-  background: var(--bg-base);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
+  background: var(--btn-bg);
+  border: 1px solid var(--btn-border);
+  color: var(--btn-text);
 }
 
 .ribbon-actions .btn-secondary:hover:not(:disabled) {
-  background: var(--bg-hover);
+  background: var(--btn-hover-bg);
   border-color: var(--border-strong);
 }
 

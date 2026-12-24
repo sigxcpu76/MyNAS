@@ -98,7 +98,7 @@ function selectMode(mode: DeviceViewMode) {
       <!-- Quick Actions Grid -->
       <div class="action-tiles-grid">
         <button class="action-tile" @click="handleTerminal">
-          <div class="tile-icon" style="background: rgba(56, 189, 248, 0.15); color: #38bdf8">
+          <div class="tile-icon" style="background: var(--accent-bg-subtle); color: var(--accent-text, var(--accent-primary))">
             <MdiIcon :path="mdiConsole" size="22" />
           </div>
           <span class="tile-label">Host Shell</span>
@@ -106,7 +106,7 @@ function selectMode(mode: DeviceViewMode) {
         </button>
 
         <button class="action-tile" @click="handlePool">
-          <div class="tile-icon" style="background: rgba(168, 85, 247, 0.15); color: #c084fc">
+          <div class="tile-icon" style="background: var(--info-bg); color: var(--info-text)">
             <MdiIcon :path="mdiDatabaseCheck" size="22" />
           </div>
           <span class="tile-label">Main Pool</span>
@@ -116,7 +116,7 @@ function selectMode(mode: DeviceViewMode) {
         </button>
 
         <button class="action-tile" @click="handleDetails">
-          <div class="tile-icon" style="background: rgba(74, 222, 128, 0.15); color: #4ade80">
+          <div class="tile-icon" style="background: var(--success-bg); color: var(--success-text)">
             <MdiIcon :path="mdiInformationOutline" size="22" />
           </div>
           <span class="tile-label">Specs</span>
@@ -124,7 +124,7 @@ function selectMode(mode: DeviceViewMode) {
         </button>
 
         <button class="action-tile" @click="handleUpdate">
-          <div class="tile-icon" style="background: rgba(251, 191, 36, 0.15); color: #fbbf24">
+          <div class="tile-icon" style="background: var(--warning-bg); color: var(--warning-text)">
             <MdiIcon :path="mdiUpdate" size="22" />
           </div>
           <span class="tile-label">Updates</span>
@@ -313,9 +313,9 @@ function selectMode(mode: DeviceViewMode) {
 }
 
 .viewmode-btn.active {
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.3);
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
+  box-shadow: none;
 }
 
 .account-card {

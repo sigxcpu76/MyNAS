@@ -593,8 +593,8 @@ async function handleScrub() {
 }
 
 .storage-tab.active {
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
 }
 
 .storage-list {

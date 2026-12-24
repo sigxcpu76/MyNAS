@@ -1,7 +1,30 @@
 /* ==========================================================================
    NaN (Not Another NAS) Theming System
-   7 Developer Themes (4 Dark, 3 Light) with Verified WCAG AA/AAA Contrast Ratios
+   9 Themes (5 Dark, 4 Light) with Verified WCAG AA/AAA Contrast Ratios
+   Default: Clean Dark (neutral graphite) & Clean Light (crisp off-white)
    ========================================================================== */
+
+/* --------------------------------------------------------------------------
+   Self-hosted Inter Variable Webfont (Latin + Latin Extended)
+   Works offline on LAN appliances with zero external font requests
+   -------------------------------------------------------------------------- */
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/Inter-LatinExt-Variable.woff2') format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+
+@font-face {
+  font-family: 'Inter';
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url('/fonts/Inter-Latin-Variable.woff2') format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
 
 /* --------------------------------------------------------------------------
    Powerline & Nerd Font Webfonts for LXC, Docker, and Host Terminals
@@ -43,12 +66,137 @@
 }
 
 /* --------------------------------------------------------------------------
-   Theme 1: Tokyo Night (Dark - Default)
-   Signature dark blue/navy aesthetic with vibrant neon highlights
+   Theme 1: Clean Dark (Dark - Default)
+   Neutral corporate graphite surfaces, crisp blue accent, zero neon/purple glow
    -------------------------------------------------------------------------- */
 :root,
+html[data-theme="clean-dark"] {
+  color-scheme: dark;
+
+  --bg-base: #111316;
+  --bg-surface: #1b1e23;
+  --bg-card: #1b1e23;
+  --bg-subtle: #15181c;
+  --bg-elevated: #22262d;
+  --bg-hover: #22262d;
+  --bg-code: #121519;
+  --header-bg: #16181c;
+  --header-border: #262a31;
+  --sidebar-bg: #16181c;
+  --sidebar-border: #262a31;
+  --border-subtle: #262a31;
+  --border-default: #313741;
+  --border-strong: #434b57;
+
+  --text-primary: #eef1f5;
+  --text-secondary: #b4bcc8;
+  --text-muted: #848e9c;
+
+  --accent-primary: #3b82f6;
+  --accent-text: #93c5fd;
+  --accent-secondary: #64748b;
+  --accent-hover: #2563eb;
+  --accent-bg-subtle: rgba(59, 130, 246, 0.14);
+  --accent-border: rgba(59, 130, 246, 0.32);
+  --accent-contrast: #ffffff;
+
+  --success: #15803d;
+  --success-text: #6ee7b7;
+  --success-bg: rgba(16, 185, 129, 0.12);
+  --success-border: rgba(16, 185, 129, 0.28);
+
+  --warning: #d97706;
+  --warning-text: #fcd34d;
+  --warning-bg: rgba(245, 158, 11, 0.12);
+  --warning-border: rgba(245, 158, 11, 0.30);
+
+  --danger: #dc2626;
+  --danger-text: #fca5a5;
+  --danger-bg: rgba(239, 68, 68, 0.12);
+  --danger-border: rgba(239, 68, 68, 0.30);
+
+  --info: #3b82f6;
+  --info-text: #93c5fd;
+  --info-bg: rgba(59, 130, 246, 0.14);
+  --info-border: rgba(59, 130, 246, 0.32);
+
+  --purple-text: #93c5fd;
+  --cyan-text: #93c5fd;
+
+  --badge-neutral-bg: rgba(148, 163, 184, 0.12);
+  --badge-neutral-text: #c7ced9;
+  --badge-neutral-border: rgba(148, 163, 184, 0.25);
+
+  --badge-pool-bg: rgba(245, 158, 11, 0.12);
+  --badge-pool-text: #fcd34d;
+  --badge-pool-border: rgba(245, 158, 11, 0.35);
+  --badge-pool-hover-bg: rgba(245, 158, 11, 0.20);
+
+  --input-bg: #13161a;
+  --input-border: #313741;
+  --input-text: #eef1f5;
+  --input-placeholder: #848e9c;
+  --input-disabled-bg: #15181c;
+  --input-disabled-text: #647080;
+  --focus-ring: rgba(59, 130, 246, 0.18);
+
+  --btn-bg: #1b1e23;
+  --btn-border: #313741;
+  --btn-text: #eef1f5;
+  --btn-hover-bg: #22262d;
+  --btn-primary-bg: #3b82f6;
+  --btn-primary-border: #3b82f6;
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover-bg: #2563eb;
+  --btn-success-bg: #15803d;
+  --btn-success-border: #15803d;
+  --btn-success-text: #ffffff;
+  --btn-success-hover-bg: #16a34a;
+  --btn-warning-bg: rgba(245, 158, 11, 0.12);
+  --btn-warning-border: rgba(245, 158, 11, 0.30);
+  --btn-warning-text: #fcd34d;
+  --btn-danger-bg: transparent;
+  --btn-danger-border: rgba(239, 68, 68, 0.30);
+  --btn-danger-text: #fca5a5;
+
+  --table-hover: #22262d;
+  --modal-backdrop: rgba(10, 12, 15, 0.78);
+  --modal-shadow: 0 8px 28px rgba(0, 0, 0, 0.42);
+  --card-shadow: none;
+
+  --scrollbar-track: #111316;
+  --scrollbar-thumb: #313741;
+  --scrollbar-thumb-hover: #434b57;
+  --gauge-track: rgba(255, 255, 255, 0.07);
+
+  --skeleton-base: rgba(255, 255, 255, 0.04);
+  --skeleton-highlight: rgba(255, 255, 255, 0.09);
+
+  --border-color: var(--border-subtle);
+  --border-color-strong: var(--border-strong);
+  --border-hover: var(--border-strong);
+  --text-tertiary: var(--text-muted);
+  --badge-success-bg: var(--success-bg);
+  --bg-tertiary: var(--bg-elevated);
+  --bg-surface-elevated: var(--bg-elevated);
+
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrainsMono Nerd Font Mono', 'JetBrainsMono Nerd Font', 'MesloLGS NF', 'Symbols Nerd Font Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+  --font-terminal: 'JetBrainsMono Nerd Font Mono', 'JetBrainsMono Nerd Font', 'MesloLGS NF', 'MesloLGS Nerd Font Mono', 'FiraCode Nerd Font Mono', 'Hack Nerd Font Mono', 'DejaVu Sans Mono for Powerline', 'Meslo LG S for Powerline', 'Roboto Mono for Powerline', 'Source Code Pro for Powerline', 'Ubuntu Mono derivative Powerline', 'Symbols Nerd Font Mono', 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', 'Courier New', monospace;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 2: Tokyo Night (Dark)
+   Signature dark blue/navy aesthetic with vibrant neon highlights
+   -------------------------------------------------------------------------- */
 html[data-theme="tokyo-night"] {
+  color-scheme: dark;
   --bg-base: #1a1b26;
+  --bg-subtle: #181a26;
+  --border-default: #3b4261;
+  --accent-text: #7aa2f7;
+  --accent-border: rgba(122, 162, 247, 0.35);
+  --btn-success-hover-bg: rgba(158, 206, 106, 0.26);
   --bg-surface: #1f2335;
   --bg-card: #1f2335;
   --bg-elevated: #24283b;
@@ -159,7 +307,13 @@ html[data-theme="tokyo-night"] {
    Soothing pastel dark theme with rich charcoal/mantle palette
    -------------------------------------------------------------------------- */
 html[data-theme="catppuccin-mocha"] {
+  color-scheme: dark;
   --bg-base: #1e1e2e;
+  --bg-subtle: #161622;
+  --border-default: #45475a;
+  --accent-text: #89b4fa;
+  --accent-border: rgba(137, 180, 250, 0.35);
+  --btn-success-hover-bg: rgba(166, 227, 161, 0.26);
   --bg-surface: #181825;
   --bg-card: #181825;
   --bg-elevated: #313244;
@@ -266,7 +420,13 @@ html[data-theme="catppuccin-mocha"] {
    Developer standard high-contrast dark theme
    -------------------------------------------------------------------------- */
 html[data-theme="github-dark"] {
+  color-scheme: dark;
   --bg-base: #0d1117;
+  --bg-subtle: #131820;
+  --border-default: #30363d;
+  --accent-text: #58a6ff;
+  --accent-border: rgba(88, 166, 255, 0.35);
+  --btn-success-hover-bg: rgba(63, 185, 80, 0.26);
   --bg-surface: #161b22;
   --bg-card: #161b22;
   --bg-elevated: #21262d;
@@ -373,7 +533,13 @@ html[data-theme="github-dark"] {
    Restrained neutral charcoal surfaces with low-saturation mineral accents
    -------------------------------------------------------------------------- */
 html[data-theme="graphite"] {
+  color-scheme: dark;
   --bg-base: #141518;
+  --bg-subtle: #17191d;
+  --border-default: #383d47;
+  --accent-text: #8397ad;
+  --accent-border: rgba(131, 151, 173, 0.35);
+  --btn-success-hover-bg: rgba(126, 163, 132, 0.22);
   --bg-surface: #1a1c20;
   --bg-card: #1a1c20;
   --bg-elevated: #22252a;
@@ -476,11 +642,124 @@ html[data-theme="graphite"] {
 }
 
 /* --------------------------------------------------------------------------
-   Theme 5: GitHub Light (Light - High Contrast)
+   Theme 6: Clean Light (Light - Recommended)
+   Crisp off-white canvas, pure white cards, navy accent, refined shadows
+   -------------------------------------------------------------------------- */
+html[data-theme="clean-light"] {
+  color-scheme: light;
+
+  --bg-base: #f4f6f9;
+  --bg-surface: #ffffff;
+  --bg-card: #ffffff;
+  --bg-subtle: #f8f9fb;
+  --bg-elevated: #f8f9fb;
+  --bg-hover: #f1f4f8;
+  --bg-code: #f3f5f8;
+  --header-bg: #ffffff;
+  --header-border: #e4e8ef;
+  --sidebar-bg: #ffffff;
+  --sidebar-border: #e4e8ef;
+  --border-subtle: #e4e8ef;
+  --border-default: #d6dce6;
+  --border-strong: #b8c2d1;
+
+  --text-primary: #111827;       /* 17.7:1 contrast on white */
+  --text-secondary: #434d5b;     /* 8.5:1 contrast on white */
+  --text-muted: #667085;         /* 5.0:1 contrast on white */
+
+  --accent-primary: #1d4ed8;     /* 6.7:1 contrast on white */
+  --accent-text: #1d4ed8;
+  --accent-secondary: #475569;
+  --accent-hover: #1e40af;
+  --accent-bg-subtle: #eff4ff;
+  --accent-border: #c7d7fe;
+  --accent-contrast: #ffffff;
+
+  --success: #15803d;
+  --success-text: #166534;
+  --success-bg: #ecfdf3;
+  --success-border: #abefc6;
+
+  --warning: #b45309;
+  --warning-text: #92400e;
+  --warning-bg: #fffbeb;
+  --warning-border: #fcd34d;
+
+  --danger: #b91c1c;
+  --danger-text: #991b1b;
+  --danger-bg: #fef2f2;
+  --danger-border: #fca5a5;
+
+  --info: #1d4ed8;
+  --info-text: #1d4ed8;
+  --info-bg: #eff4ff;
+  --info-border: #c7d7fe;
+
+  --purple-text: #1d4ed8;
+  --cyan-text: #1d4ed8;
+
+  --badge-neutral-bg: #f2f4f7;
+  --badge-neutral-text: #344054;
+  --badge-neutral-border: #d0d5dd;
+
+  --badge-pool-bg: #fffbeb;
+  --badge-pool-text: #92400e;
+  --badge-pool-border: #fcd34d;
+  --badge-pool-hover-bg: #fef3c7;
+
+  --input-bg: #ffffff;
+  --input-border: #d6dce6;
+  --input-text: #111827;
+  --input-placeholder: #667085;
+  --input-disabled-bg: #f8f9fb;
+  --input-disabled-text: #98a2b3;
+  --focus-ring: #eff4ff;
+
+  --btn-bg: #ffffff;
+  --btn-border: #d6dce6;
+  --btn-text: #111827;
+  --btn-hover-bg: #f1f4f8;
+  --btn-primary-bg: #1d4ed8;
+  --btn-primary-border: #1d4ed8;
+  --btn-primary-text: #ffffff;
+  --btn-primary-hover-bg: #1e40af;
+  --btn-success-bg: #15803d;
+  --btn-success-border: #15803d;
+  --btn-success-text: #ffffff;
+  --btn-success-hover-bg: #166534;
+  --btn-warning-bg: #fffbeb;
+  --btn-warning-border: #fcd34d;
+  --btn-warning-text: #92400e;
+  --btn-danger-bg: transparent;
+  --btn-danger-border: #fca5a5;
+  --btn-danger-text: #991b1b;
+
+  --table-hover: #f1f4f8;
+  --modal-backdrop: rgba(17, 24, 39, 0.45);
+  --modal-shadow: 0 8px 28px rgba(16, 24, 40, 0.12);
+  --card-shadow: 0 1px 2px rgba(16, 24, 40, 0.05);
+
+  --scrollbar-track: #f4f6f9;
+  --scrollbar-thumb: #d6dce6;
+  --scrollbar-thumb-hover: #b8c2d1;
+  --gauge-track: rgba(16, 24, 40, 0.08);
+
+  --skeleton-base: #ebeef3;
+  --skeleton-highlight: #f8f9fb;
+}
+
+/* --------------------------------------------------------------------------
+   Theme 7: GitHub Light (Light - High Contrast)
    Verified WCAG AAA contrast typography & pristine accessibility
    -------------------------------------------------------------------------- */
 html[data-theme="github-light"] {
+  color-scheme: light;
   --bg-base: #f6f8fa;
+  --bg-subtle: #f6f8fa;
+  --border-default: #d0d7de;
+  --accent-text: #0969da;
+  --accent-border: rgba(9, 105, 218, 0.3);
+  --btn-success-hover-bg: #dcfce7;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
   --bg-elevated: #f6f8fa;
@@ -579,7 +858,13 @@ html[data-theme="github-light"] {
    Rich contrast charcoal typography with warm pastel surface
    -------------------------------------------------------------------------- */
 html[data-theme="catppuccin-latte"] {
+  color-scheme: light;
   --bg-base: #eff1f5;
+  --bg-subtle: #e6e9ef;
+  --border-default: #bcc0cc;
+  --accent-text: #185adb;
+  --accent-border: rgba(24, 90, 219, 0.3);
+  --btn-success-hover-bg: #dcfce7;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
   --bg-elevated: #e6e9ef;
@@ -678,7 +963,13 @@ html[data-theme="catppuccin-latte"] {
    Deep contrast Atom One Light palette with crisp readability
    -------------------------------------------------------------------------- */
 html[data-theme="one-light"] {
+  color-scheme: light;
   --bg-base: #fafafa;
+  --bg-subtle: #f0f0f2;
+  --border-default: #d0d0d8;
+  --accent-text: #0172a3;
+  --accent-border: rgba(1, 114, 163, 0.3);
+  --btn-success-hover-bg: #dcfce7;
   --bg-surface: #ffffff;
   --bg-card: #ffffff;
   --bg-elevated: #f0f0f2;
@@ -864,7 +1155,13 @@ body {
   font-size: var(--fs-base);
   line-height: 1.5;
   -webkit-font-smoothing: antialiased;
-  transition: background-color 0.2s ease, color 0.2s ease;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  transition: background-color 0.15s ease, color 0.15s ease;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
 }
 
 .font-xs {
@@ -891,6 +1188,7 @@ pre,
 textarea.mono,
 input.mono {
   font-family: var(--font-mono) !important;
+  font-variant-numeric: tabular-nums;
 }
 
 /* ==========================================================================
@@ -972,14 +1270,14 @@ input.mono {
 }
 
 .nav-item:hover {
-  background: var(--accent-bg-subtle);
+  background: var(--bg-hover);
   color: var(--text-primary);
 }
 
 .nav-item.active {
   background: var(--accent-bg-subtle);
-  color: var(--accent-primary);
-  border-color: var(--accent-primary);
+  color: var(--accent-text, var(--accent-primary));
+  border-color: var(--accent-border, var(--accent-primary));
   font-weight: 600;
 }
 
@@ -1004,7 +1302,6 @@ input.mono {
 .top-header {
   height: 64px;
   background: var(--header-bg);
-  backdrop-filter: blur(8px);
   border-bottom: 1px solid var(--header-border);
   padding: 0 28px;
   display: flex;
@@ -1013,7 +1310,7 @@ input.mono {
   position: sticky;
   top: 0;
   z-index: 50;
-  transition: background-color 0.2s ease, border-color 0.2s ease;
+  transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
 .content-container {
@@ -1050,7 +1347,7 @@ input.mono {
 .card {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
   padding: 18px 20px;
   min-width: 0;
   max-width: 100%;
@@ -1060,7 +1357,7 @@ input.mono {
   transition: background-color 0.15s ease, border-color 0.15s ease;
 }
 
-.card:hover {
+.card-interactive:hover {
   border-color: var(--border-strong);
 }
 
@@ -1074,9 +1371,9 @@ input.mono {
 
 .card-title {
   font-size: var(--fs-lg);
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-primary);
-  letter-spacing: -0.01em;
+  letter-spacing: -0.015em;
 }
 
 .card-subtitle {
@@ -1153,6 +1450,13 @@ input.mono {
   border: 1px solid rgba(168, 85, 247, 0.32);
 }
 
+[data-theme='clean-dark'] .badge-purple,
+[data-theme='clean-light'] .badge-purple {
+  background: var(--accent-bg-subtle);
+  color: var(--accent-text);
+  border-color: var(--accent-border);
+}
+
 [data-theme='graphite'] .badge-purple {
   background: rgba(156, 143, 166, 0.14);
   color: #9c8fa6;
@@ -1197,17 +1501,17 @@ input.mono {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  padding: 8px 16px;
+  padding: 8px 14px;
   border-radius: 8px;
   font-size: var(--fs-btn);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   border: 1px solid var(--btn-border);
   background: var(--btn-bg);
   color: var(--btn-text);
   box-shadow: none;
   user-select: none;
-  transition: background-color 0.12s ease, border-color 0.12s ease, color 0.12s ease, opacity 0.12s ease;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease, opacity 0.14s ease;
 }
 
 .btn:hover:not(:disabled) {
@@ -1252,6 +1556,11 @@ input.mono {
   border: 1px solid var(--btn-success-border);
 }
 
+.btn-success:hover:not(:disabled) {
+  background: var(--btn-success-hover-bg, var(--btn-success-bg));
+  border-color: var(--btn-success-hover-bg, var(--btn-success-border));
+}
+
 .btn-warning {
   background: var(--btn-warning-bg);
   color: var(--btn-warning-text);
@@ -1262,6 +1571,11 @@ input.mono {
   background: var(--btn-danger-bg);
   color: var(--btn-danger-text);
   border: 1px solid var(--btn-danger-border);
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: var(--danger-bg);
+  border-color: var(--danger-border);
 }
 
 .btn-ghost {
@@ -1447,7 +1761,8 @@ input.mono {
 .section-container {
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
   padding: 16px 20px;
 }
 
@@ -1524,8 +1839,10 @@ input.mono {
   width: 100%;
   max-width: 100%;
   min-width: 0;
+  background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 10px;
+  box-shadow: var(--card-shadow);
 }
 
 table.data-table {
@@ -1534,23 +1851,37 @@ table.data-table {
   text-align: left;
 }
 
+table.data-table thead {
+  background: var(--bg-subtle, var(--bg-elevated));
+  border-bottom: 1px solid var(--border-subtle);
+}
+
 table.data-table th {
   font-size: var(--fs-table-th);
   text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-secondary);
-  background: var(--bg-elevated);
-  padding: 10px 12px;
-  border-bottom: 1px solid var(--border-strong);
-  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: var(--text-muted);
+  background: transparent;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--border-subtle);
+  font-weight: 600;
+  white-space: nowrap;
 }
 
 table.data-table td {
-  padding: 10px 12px;
+  padding: 10px 14px;
   border-bottom: 1px solid var(--border-subtle);
   font-size: var(--fs-table-td);
   vertical-align: middle;
   color: var(--text-primary);
+}
+
+table.data-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+table.data-table tbody tr:last-child td {
+  border-bottom: none;
 }
 
 table.data-table tr:hover td {
@@ -1664,7 +1995,7 @@ textarea:focus,
 .form-input:focus {
   outline: none;
   border-color: var(--accent-primary) !important;
-  box-shadow: 0 0 0 2px var(--focus-ring) !important;
+  box-shadow: 0 0 0 3px var(--focus-ring) !important;
 }
 
 input:disabled,
@@ -1724,8 +2055,8 @@ select option {
 .modal-card,
 .modal-container {
   background: var(--bg-surface);
-  border: 1px solid var(--border-strong);
-  border-radius: 12px;
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
   width: 100%;
   max-width: 920px;
   max-height: 92vh;
@@ -1749,7 +2080,8 @@ select option {
 .modal-title {
   margin: 0;
   font-size: 18px;
-  font-weight: 700;
+  font-weight: 600;
+  letter-spacing: -0.015em;
   color: var(--text-primary);
 }
 

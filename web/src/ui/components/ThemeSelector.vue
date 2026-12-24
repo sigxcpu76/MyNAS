@@ -102,7 +102,7 @@ onBeforeUnmount(() => {
               <div class="theme-info-box">
                 <div class="theme-info-row">
                   <span class="theme-name">{{ t.name }}</span>
-                  <span v-if="t.id === 'tokyo-night'" class="theme-pill">Featured</span>
+                  <span v-if="t.id === 'clean-dark'" class="theme-pill">Default</span>
                 </div>
                 <div class="theme-desc">{{ t.description }}</div>
               </div>
@@ -141,7 +141,8 @@ onBeforeUnmount(() => {
               <div class="theme-info-box">
                 <div class="theme-info-row">
                   <span class="theme-name">{{ t.name }}</span>
-                  <span v-if="t.id === 'github-light'" class="theme-pill high-contrast">WCAG AAA</span>
+                  <span v-if="t.id === 'clean-light'" class="theme-pill high-contrast">Recommended</span>
+                  <span v-else-if="t.id === 'github-light'" class="theme-pill high-contrast">WCAG AAA</span>
                 </div>
                 <div class="theme-desc">{{ t.description }}</div>
               </div>

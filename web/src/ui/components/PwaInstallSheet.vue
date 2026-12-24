@@ -281,8 +281,8 @@ async function handleInstallClick() {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: var(--accent-primary, #38bdf8);
-  color: #0f172a;
+  background: var(--accent-primary);
+  color: var(--accent-contrast, #ffffff);
   font-size: 12px;
   font-weight: 800;
   display: flex;

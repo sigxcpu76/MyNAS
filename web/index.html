@@ -1,16 +1,30 @@
 <!doctype html>
-<html lang="en" class="dark">
+<html lang="en" class="dark" data-theme="clean-dark" data-mode="dark">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
     <title>NaN // Not Another NAS</title>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <link rel="manifest" href="/manifest.webmanifest" />
-    <meta name="theme-color" content="#0f172a" />
+    <link rel="preload" href="/fonts/Inter-Latin-Variable.woff2" as="font" type="font/woff2" crossorigin />
+    <meta name="theme-color" content="#111316" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
     <meta name="apple-mobile-web-app-title" content="NaN" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <script>
+      (function () {
+        try {
+          var lightIds = { 'clean-light': 1, 'github-light': 1, 'catppuccin-latte': 1, 'one-light': 1 };
+          var id = localStorage.getItem('nan_theme_v1') || localStorage.getItem('aegis_nas_theme_v1') || 'clean-dark';
+          var mode = lightIds[id] ? 'light' : 'dark';
+          var el = document.documentElement;
+          el.setAttribute('data-theme', id);
+          el.setAttribute('data-mode', mode);
+          el.classList.toggle('dark', mode === 'dark');
+        } catch (e) {}
+      })();
+    </script>
   </head>
   <body>
     <div id="app"></div>

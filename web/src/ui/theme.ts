@@ -1,15 +1,17 @@
 /**
  * Theme Management Module for NaN (Not Another NAS)
  *
- * Provides 4 Dark and 3 Light themes with verified WCAG AA/AAA contrast ratios:
+ * Provides 5 Dark and 4 Light themes with verified WCAG AA/AAA contrast ratios:
  *
  * Dark:
- * - Tokyo Night (Required: signature dark blue/navy & vibrant cyan/purple accents)
+ * - Clean Dark (Default: neutral corporate graphite, zero neon/purple glow)
+ * - Tokyo Night (Signature dark blue/navy & vibrant cyan/purple accents)
  * - Catppuccin Mocha (Soothing dark palette)
  * - GitHub Dark (Developer standard high-contrast dark)
  * - Graphite (Muted neutral dark palette with low-saturation accents)
  *
  * Light:
+ * - Clean Light (Crisp off-white canvas, pure white cards, navy accent)
  * - GitHub Light (High contrast clean white, contrast >= 5.1:1 on all text)
  * - Catppuccin Latte (Warm daylight palette with deep text contrast >= 5.0:1)
  * - One Light (Deep contrast Atom editor style, contrast >= 5.1:1)
@@ -20,10 +22,12 @@ import { computed, ref } from 'vue';
 export type ThemeMode = 'dark' | 'light';
 
 export type ThemeId =
+  | 'clean-dark'
   | 'tokyo-night'
   | 'catppuccin-mocha'
   | 'github-dark'
   | 'graphite'
+  | 'clean-light'
   | 'github-light'
   | 'catppuccin-latte'
   | 'one-light';
@@ -42,7 +46,19 @@ export interface ThemeDefinition {
 }
 
 export const THEMES: readonly ThemeDefinition[] = [
-  // 4 Dark Themes
+  // 5 Dark Themes
+  {
+    id: 'clean-dark',
+    name: 'Clean Dark',
+    mode: 'dark',
+    description: 'Neutral corporate graphite with crisp blue accents and zero neon glow',
+    preview: {
+      bg: '#111316',
+      surface: '#1b1e23',
+      accent: '#3b82f6',
+      text: '#eef1f5',
+    },
+  },
   {
     id: 'tokyo-night',
     name: 'Tokyo Night',
@@ -92,7 +108,19 @@ export const THEMES: readonly ThemeDefinition[] = [
     },
   },
 
-  // 3 Light Themes (High Contrast)
+  // 4 Light Themes (High Contrast)
+  {
+    id: 'clean-light',
+    name: 'Clean Light',
+    mode: 'light',
+    description: 'Crisp off-white canvas, pure white cards, and high-contrast navy accents',
+    preview: {
+      bg: '#f4f6f9',
+      surface: '#ffffff',
+      accent: '#1d4ed8',
+      text: '#111827',
+    },
+  },
   {
     id: 'github-light',
     name: 'GitHub Light',
@@ -131,10 +159,11 @@ export const THEMES: readonly ThemeDefinition[] = [
   },
 ] as const;
 
+export const DEFAULT_THEME_ID: ThemeId = 'clean-dark';
 export const THEME_STORAGE_KEY = 'nan_theme_v1';
 export const LEGACY_THEME_STORAGE_KEY = 'aegis_nas_theme_v1';
 
-export const activeThemeId = ref<ThemeId>('tokyo-night');
+export const activeThemeId = ref<ThemeId>(DEFAULT_THEME_ID);
 
 export const activeTheme = computed<ThemeDefinition>(() => {
   return THEMES.find((t) => t.id === activeThemeId.value) || THEMES[0];
@@ -158,6 +187,11 @@ export function applyTheme(themeId: ThemeId): void {
     const el = document.documentElement;
     el.setAttribute('data-theme', theme.id);
     el.setAttribute('data-mode', theme.mode);
+    el.classList.toggle('dark', theme.mode === 'dark');
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', theme.preview.bg);
+    }
   }
 
   try {
@@ -170,7 +204,7 @@ export function applyTheme(themeId: ThemeId): void {
 }
 
 export function initTheme(): void {
-  let initialTheme: ThemeId = 'tokyo-night';
+  let initialTheme: ThemeId = DEFAULT_THEME_ID;
   try {
     if (typeof window !== 'undefined' && window.localStorage) {
       const stored =

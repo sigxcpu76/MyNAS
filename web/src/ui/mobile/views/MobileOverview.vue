@@ -223,7 +223,7 @@ const healthStatusText = computed(() => {
       <!-- CPU Metric -->
       <div class="metric-card">
         <div class="metric-header">
-          <div class="metric-icon" style="color: #38bdf8">
+          <div class="metric-icon" style="color: var(--accent-text, var(--accent-primary))">
             <MdiIcon :path="mdiCpu64Bit" size="18" />
           </div>
           <span class="metric-title">CPU</span>
@@ -250,7 +250,7 @@ const healthStatusText = computed(() => {
       <!-- RAM Metric -->
       <div class="metric-card">
         <div class="metric-header">
-          <div class="metric-icon" style="color: #c084fc">
+          <div class="metric-icon" style="color: var(--text-secondary)">
             <MdiIcon :path="mdiMemory" size="18" />
           </div>
           <span class="metric-title">Memory</span>
@@ -264,7 +264,7 @@ const healthStatusText = computed(() => {
             class="progress-bar-fill"
             :style="{
               width: `${memPercent}%`,
-              background: memPercent > 90 ? 'var(--accent-danger)' : '#a855f7',
+              background: memPercent > 90 ? 'var(--danger)' : 'var(--accent-primary)',
             }"
           />
         </div>
@@ -377,7 +377,7 @@ const healthStatusText = computed(() => {
       <!-- Docker Apps -->
       <button class="workload-card" @click="navigateTo('docker')">
         <div class="workload-top">
-          <div class="workload-icon" style="color: #38bdf8; background: rgba(56, 189, 248, 0.12)">
+          <div class="workload-icon" style="color: var(--accent-text, var(--accent-primary)); background: var(--accent-bg-subtle)">
             <MdiIcon :path="mdiDocker" size="20" />
           </div>
           <span class="workload-count">{{ dockerRunningCount }} / {{ dockerTotalCount }}</span>
@@ -389,7 +389,7 @@ const healthStatusText = computed(() => {
       <!-- Virtual Machines -->
       <button class="workload-card" @click="navigateTo('kvm')">
         <div class="workload-top">
-          <div class="workload-icon" style="color: #818cf8; background: rgba(129, 140, 248, 0.12)">
+          <div class="workload-icon" style="color: var(--info-text); background: var(--info-bg)">
             <MdiIcon :path="mdiLayers" size="20" />
           </div>
           <span class="workload-count">{{ vmRunningCount }} / {{ vmTotalCount }}</span>
@@ -401,7 +401,7 @@ const healthStatusText = computed(() => {
       <!-- Physical Disks -->
       <button class="workload-card" @click="navigateTo('storage-disks')">
         <div class="workload-top">
-          <div class="workload-icon" style="color: #4ade80; background: rgba(74, 222, 128, 0.12)">
+          <div class="workload-icon" style="color: var(--success-text); background: var(--success-bg)">
             <MdiIcon :path="mdiHarddisk" size="20" />
           </div>
           <span class="workload-count">{{ diskHealthyCount }} / {{ diskTotalCount }}</span>
@@ -413,7 +413,7 @@ const healthStatusText = computed(() => {
       <!-- Host Shell -->
       <button class="workload-card" @click="emit('open-terminal')">
         <div class="workload-top">
-          <div class="workload-icon" style="color: #fbbf24; background: rgba(251, 191, 36, 0.12)">
+          <div class="workload-icon" style="color: var(--warning-text); background: var(--warning-bg)">
             <MdiIcon :path="mdiConsole" size="20" />
           </div>
           <span class="workload-count">CLI</span>
@@ -544,9 +544,9 @@ const healthStatusText = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(56, 189, 248, 0.12) 0%, rgba(129, 140, 248, 0.12) 100%);
-  border: 1px solid rgba(56, 189, 248, 0.3);
-  border-radius: 14px;
+  background: var(--accent-bg-subtle);
+  border: 1px solid var(--accent-border, var(--border-subtle));
+  border-radius: 10px;
   padding: 10px 12px;
   gap: 8px;
 }
@@ -555,9 +555,9 @@ const healthStatusText = computed(() => {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  background: linear-gradient(135deg, rgba(245, 158, 11, 0.15) 0%, rgba(217, 119, 6, 0.1) 100%);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  border-radius: 14px;
+  background: var(--warning-bg);
+  border: 1px solid var(--warning-border);
+  border-radius: 10px;
   padding: 10px 12px;
   gap: 8px;
   cursor: pointer;
@@ -567,8 +567,9 @@ const healthStatusText = computed(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(245, 158, 11, 0.25);
-  color: #fbbf24;
+  background: var(--bg-surface);
+  border: 1px solid var(--warning-border);
+  color: var(--warning-text);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -588,8 +589,9 @@ const healthStatusText = computed(() => {
   width: 32px;
   height: 32px;
   border-radius: 8px;
-  background: rgba(56, 189, 248, 0.2);
-  color: var(--accent-primary, #38bdf8);
+  background: var(--bg-surface);
+  border: 1px solid var(--accent-border, var(--border-subtle));
+  color: var(--accent-text, var(--accent-primary));
   display: flex;
   align-items: center;
   justify-content: center;

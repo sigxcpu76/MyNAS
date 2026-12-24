@@ -762,7 +762,7 @@ const nodeStatusDot = computed(() => {
   display: flex;
   align-items: center;
   position: relative;
-  background: var(--bg-surface);
+  background: var(--sidebar-bg);
 }
 
 .search-icon {
@@ -775,13 +775,13 @@ const nodeStatusDot = computed(() => {
 .tree-search-input {
   width: 100%;
   background: var(--input-bg);
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  padding: 4px 26px 4px 28px;
+  border: 1px solid var(--border-default, var(--border-subtle));
+  border-radius: 6px;
+  padding: 5px 26px 5px 28px;
   font-size: 12.5px;
   color: var(--text-primary);
   outline: none;
-  transition: border-color 0.15s ease;
+  transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 
 .tree-search-input:focus {
@@ -803,7 +803,7 @@ const nodeStatusDot = computed(() => {
 .tree-content {
   flex: 1;
   overflow-y: auto;
-  padding: 6px 4px;
+  padding: 8px 6px;
 }
 
 .tree-group {
@@ -818,12 +818,13 @@ const nodeStatusDot = computed(() => {
   display: flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 8px;
-  border-radius: 4px;
+  padding: 5px 8px;
+  border: 1px solid transparent;
+  border-radius: 6px;
   cursor: pointer;
   font-size: 12.5px;
-  color: var(--text-primary);
-  transition: background-color 0.1s ease;
+  color: var(--text-secondary);
+  transition: background-color 0.14s ease, color 0.14s ease, border-color 0.14s ease;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -831,20 +832,22 @@ const nodeStatusDot = computed(() => {
 
 .tree-row:hover {
   background: var(--bg-hover);
+  color: var(--text-primary);
 }
 
 .tree-row.selected {
   background: var(--accent-bg-subtle);
-  color: var(--accent-primary);
+  border-color: var(--accent-border, var(--accent-primary));
+  color: var(--accent-text, var(--accent-primary));
   font-weight: 600;
 }
 
 .tree-header-row {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  background: transparent;
+  border: 1px solid transparent;
   font-weight: 600;
   font-size: 12px;
-  color: var(--text-secondary);
+  color: var(--text-primary);
   padding: 5px 6px;
 }
 
@@ -854,13 +857,13 @@ const nodeStatusDot = computed(() => {
 
 .tree-header-row:hover {
   background: var(--bg-hover);
-  border-color: var(--border-strong);
+  border-color: transparent;
 }
 
 .tree-header-row.selected {
   background: var(--accent-bg-subtle);
-  border-color: var(--accent-primary);
-  color: var(--accent-primary);
+  border-color: var(--accent-border, var(--accent-primary));
+  color: var(--accent-text, var(--accent-primary));
 }
 
 .chevron-btn {
@@ -932,8 +935,9 @@ const nodeStatusDot = computed(() => {
 }
 
 .node-name {
-  font-weight: 700;
+  font-weight: 600;
   font-size: 13.5px;
+  color: var(--text-primary);
 }
 
 .tree-ip {

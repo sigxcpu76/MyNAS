@@ -170,20 +170,10 @@ const nvtopChartOptions = computed<echarts.EChartsOption>(() => {
         data: utilSeries,
         smooth: 0.25,
         showSymbol: false,
-        lineStyle: { width: 2, color: '#22c55e' },
-        itemStyle: { color: '#22c55e' },
+        lineStyle: { width: 2, color: p.netIn },
+        itemStyle: { color: p.netIn },
         areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(34, 197, 94, 0.28)' },
-              { offset: 1, color: 'rgba(34, 197, 94, 0.02)' },
-            ],
-          },
+          color: p.netInArea,
         },
       },
       {
@@ -193,20 +183,10 @@ const nvtopChartOptions = computed<echarts.EChartsOption>(() => {
         data: memSeries,
         smooth: 0.25,
         showSymbol: false,
-        lineStyle: { width: 2, color: '#38bdf8' },
-        itemStyle: { color: '#38bdf8' },
+        lineStyle: { width: 2, color: p.netOut },
+        itemStyle: { color: p.netOut },
         areaStyle: {
-          color: {
-            type: 'linear',
-            x: 0,
-            y: 0,
-            x2: 0,
-            y2: 1,
-            colorStops: [
-              { offset: 0, color: 'rgba(56, 189, 248, 0.22)' },
-              { offset: 1, color: 'rgba(56, 189, 248, 0.02)' },
-            ],
-          },
+          color: p.netOutArea,
         },
       },
       {
@@ -216,8 +196,8 @@ const nvtopChartOptions = computed<echarts.EChartsOption>(() => {
         data: tempSeries,
         smooth: 0.25,
         showSymbol: false,
-        lineStyle: { width: 1.5, type: 'dashed', color: '#f59e0b' },
-        itemStyle: { color: '#f59e0b' },
+        lineStyle: { width: 1.5, type: 'dashed', color: p.cpuMed },
+        itemStyle: { color: p.cpuMed },
       },
     ],
   };
@@ -345,7 +325,7 @@ function formatProcessShortName(cmd: string): string {
               class="nvtop-fill"
               :style="{
                 width: `${vramPercent}%`,
-                background: '#38bdf8',
+                background: 'var(--accent-primary)',
               }"
             ></div>
           </div>
@@ -378,7 +358,7 @@ function formatProcessShortName(cmd: string): string {
               class="nvtop-fill"
               :style="{
                 width: `${Math.min(100, Math.max(activeGpu.encoderUtilizationPercent || 0, activeGpu.decoderUtilizationPercent || 0))}%`,
-                background: '#a855f7',
+                background: 'var(--accent-secondary)',
               }"
             ></div>
           </div>
@@ -656,11 +636,11 @@ function formatProcessShortName(cmd: string): string {
 
 .proc-type-pill {
   font-size: 9.5px;
-  font-weight: 700;
+  font-weight: 600;
   padding: 0 5px;
   border-radius: 3px;
-  background: rgba(56, 189, 248, 0.15);
-  color: #38bdf8;
+  background: var(--accent-bg-subtle);
+  color: var(--accent-text, var(--accent-primary));
 }
 
 .nvtop-procs-empty {
