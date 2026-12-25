@@ -455,16 +455,26 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': vm.state !== 'RUNNING' }"
-                  style="color: var(--text-muted)"
                   :title="`Status: ${vm.state === 'RUNNING' ? 'running' : 'stopped'}`"
                 />
                 <span
                   class="tree-label font-sm"
-                  :class="{ 'is-stopped': vm.state !== 'RUNNING' }"
+                  :class="vm.state === 'RUNNING' ? 'is-running' : 'is-stopped'"
                   :title="vm.vmName"
                 >
                   {{ vm.vmName }}
                 </span>
+                <span
+                  class="tree-status-dot"
+                  :class="
+                    vm.state === 'RUNNING'
+                      ? 'status-running'
+                      : vm.state === 'PAUSED'
+                      ? 'status-warning'
+                      : 'status-stopped'
+                  "
+                  :title="`Status: ${(vm.state || 'stopped').toLowerCase()}`"
+                />
               </div>
             </div>
           </div>
@@ -535,12 +545,11 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': c.state !== 'RUNNING' }"
-                  style="color: var(--text-muted)"
                   :title="`Status: ${(c.state || 'stopped').toLowerCase()}`"
                 />
                 <span
                   class="tree-label font-sm"
-                  :class="{ 'is-stopped': c.state !== 'RUNNING' }"
+                  :class="c.state === 'RUNNING' ? 'is-running' : 'is-stopped'"
                   :title="c.containerName || c.name"
                 >
                   {{ c.containerName || c.name.replace('lxcContainers/', '') }}
@@ -549,8 +558,14 @@ const nodeStatusDot = computed(() => {
                   v-if="c.state === 'FROZEN'"
                   :path="mdiSnowflake"
                   size="11"
-                  style="color: var(--info); margin-left: auto; flex-shrink: 0"
+                  style="color: var(--info-text); margin-left: auto; flex-shrink: 0"
                   title="Status: frozen"
+                />
+                <span
+                  v-else
+                  class="tree-status-dot"
+                  :class="c.state === 'RUNNING' ? 'status-running' : 'status-stopped'"
+                  :title="`Status: ${(c.state || 'stopped').toLowerCase()}`"
                 />
               </div>
             </div>
@@ -622,16 +637,26 @@ const nodeStatusDot = computed(() => {
                   size="14"
                   class="tree-item-fallback-icon"
                   :class="{ 'is-stopped': a.state !== 'RUNNING' }"
-                  style="color: var(--text-muted)"
                   :title="`Status: ${(a.state || 'stopped').toLowerCase()}`"
                 />
                 <span
                   class="tree-label font-sm"
-                  :class="{ 'is-stopped': a.state !== 'RUNNING' }"
+                  :class="a.state === 'RUNNING' ? 'is-running' : 'is-stopped'"
                   :title="a.title || a.appId || a.name.replace(/^dockerApps\//, '')"
                 >
                   {{ a.title || a.appId || a.name.replace(/^dockerApps\//, '') }}
                 </span>
+                <span
+                  class="tree-status-dot"
+                  :class="
+                    a.state === 'RUNNING'
+                      ? 'status-running'
+                      : a.state === 'PARTIALLY_RUNNING'
+                      ? 'status-warning'
+                      : 'status-stopped'
+                  "
+                  :title="`Status: ${(a.state || 'stopped').toLowerCase()}`"
+                />
               </div>
             </div>
           </div>
@@ -918,14 +943,47 @@ const nodeStatusDot = computed(() => {
   transition: filter 0.15s ease, opacity 0.15s ease;
 }
 
+.tree-item-fallback-icon {
+  color: var(--text-secondary);
+  flex-shrink: 0;
+}
+
 .tree-item-icon.is-stopped,
 .tree-item-fallback-icon.is-stopped {
   filter: grayscale(100%);
-  opacity: 0.45;
+  opacity: 0.35;
+}
+
+.tree-label.is-running {
+  color: var(--text-primary);
+  font-weight: 500;
 }
 
 .tree-row:not(.selected) .tree-label.is-stopped {
   color: var(--text-muted);
+  opacity: 0.65;
+}
+
+.tree-status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  margin-left: auto;
+  flex-shrink: 0;
+}
+
+.tree-status-dot.status-running {
+  background-color: var(--success-text);
+}
+
+.tree-status-dot.status-warning {
+  background-color: var(--warning-text);
+}
+
+.tree-status-dot.status-stopped {
+  background-color: transparent;
+  border: 1.5px solid var(--border-strong);
+  opacity: 0.7;
 }
 
 .tree-label {

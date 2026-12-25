@@ -144,6 +144,10 @@ describe('Proxmox-Style Task Console & Resource System', () => {
     expect(icons[2].classes()).toContain('is-stopped'); // debian-stopped LXC
     expect(icons[3].classes()).not.toContain('is-stopped'); // plex Docker (running)
     expect(icons[4].classes()).toContain('is-stopped'); // jellyfin Docker (stopped)
+
+    // Verify unmistakable running vs stopped status dots on VM/LXC/Docker items
+    expect(wrapper.findAll('.tree-status-dot.status-running')).toHaveLength(3);
+    expect(wrapper.findAll('.tree-status-dot.status-stopped')).toHaveLength(2);
   });
 
   it('selects unfocused section on first click and expands/collapses when already in focus', async () => {
